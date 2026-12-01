@@ -197,9 +197,13 @@ the companion shared config chooses `detach`. Detach explicitly when preserving
 the session is your intent. This is separate from a WezTerm mux server or remote
 domain. Save application data before closing any scope.
 
-Outer close actions request confirmation, but safe/idle processes may be exempt.
-They are not inner-pane confirmation controls. In APP, `Ctrl+Shift+W` is forwarded
-instead of closing the outer tab; the receiving application may assign it.
+Closing a live outer pane, tab, or window prompts even at an idle shell.
+Press `N` or Escape to keep it open, or `Y` to close it. In APP,
+`Ctrl+Shift+W` goes to the receiving application, which controls its own prompts.
+
+The optional scrollback shortcut in `wezterm.local.lua` requires typing
+`clear`. WezTerm's built-in **Clear scrollback** palette command still runs
+immediately. The palette API only supports adding entries.
 
 ## Upgrade from the Escape-leader configuration
 

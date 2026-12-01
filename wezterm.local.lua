@@ -36,7 +36,14 @@ return function(config, wezterm, app_shortcuts)
   -- intercept application keys in APP mode, and the shared config rejects it.
   -- table.insert(config.key_tables.wezterm, {
   --   key = 'K', mods = 'CTRL|SHIFT',
-  --   action = wezterm.action.ClearScrollback 'ScrollbackOnly',
+  --   action = wezterm.action.PromptInputLine {
+  --     description = 'Type clear to erase this pane’s scrollback',
+  --     action = wezterm.action_callback(function(window, pane, answer)
+  --       if answer == 'clear' then
+  --         window:perform_action(wezterm.action.ClearScrollback 'ScrollbackOnly', pane)
+  --       end
+  --     end),
+  --   },
   -- })
   -- To change the always-on toggle, edit only its key/modifiers; its action
   -- stays the same. Named tables fall through to that one global binding.

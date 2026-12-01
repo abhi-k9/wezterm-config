@@ -106,11 +106,9 @@ config.audible_bell = 'Disabled' -- Silence BEL; enable with 'SystemBeep'.
 -- Alternatives: 'Close' always closes; 'Hold' always retains the pane.
 config.exit_behavior = 'CloseOnCleanExit'
 config.window_close_confirmation = 'AlwaysPrompt'
--- WezTerm can still skip prompts for processes it considers safe to close,
--- such as idle shells (skip_close_confirmation_for_processes_named). Closing a pane
--- via the WEZ command prefix then x requests confirmation. An outer pane
--- close disconnects the entire Zellij client it hosts; use Zellij to close
--- an inner pane. Confirmation is not a session backup.
+-- Even an idle shell can have scrollback worth keeping. Apply the native
+-- close prompt to live panes, tabs, and windows regardless of process name.
+config.skip_close_confirmation_for_processes_named = {}
 
 -- Shells and launch menu ---------------------------------------------------
 -- Leave default_prog and default_cwd UNSET. WezTerm chooses its platform

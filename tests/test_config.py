@@ -140,6 +140,8 @@ else
     watched = watched,
     leader = config.leader or false,
     defaults_disabled = config.disable_default_key_bindings,
+    window_close_confirmation = config.window_close_confirmation,
+    close_exemptions = config.skip_close_confirmation_for_processes_named,
     keys = config.keys,
     key_tables = config.key_tables,
     toggle_actions = actions,
@@ -207,6 +209,14 @@ return ok and config or w.config_builder()
         end''')
         self.assertEqual(result['font_size'], 19)
         self.assertEqual(result['launch_menu'][0]['label'], 'Example')
+
+    def test_live_shells_require_close_confirmation(self):
+        result = self.probe()
+        self.assertEqual(result['window_close_confirmation'], 'AlwaysPrompt')
+        self.assertEqual(len(result['close_exemptions']), 0)
+        wez = {(entry['key'], entry['mods']): entry['action']
+               for entry in result['key_tables']['wezterm']}
+        self.assertEqual(wez[('W', 'CTRL|SHIFT')], {'CloseCurrentTab': {'confirm': True}})
 
     def test_versioned_local_example_is_safe_on_every_platform(self):
         example = (ROOT / 'wezterm.local.lua').read_text(encoding='utf-8')

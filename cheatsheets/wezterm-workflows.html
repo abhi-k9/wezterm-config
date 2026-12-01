@@ -152,7 +152,7 @@
 <li>For an inner pane or tab, unlock Zellij and use Ctrl+p then x (pane) or Ctrl+t then x (tab).</li>
 <li>To preserve a Zellij session before leaving its outer terminal, use Zellij Normal, Ctrl+o then d to detach explicitly.</li>
 <li>For an outer close, enter WEZ: prefix x closes an outer pane, Ctrl+Shift+W / Cmd+W closes an outer tab. A native close button/Alt+F4 affects the window.</li>
-<li>Respond to any outer confirmation. A stateless/idle process may be exempt.</li>
+<li>At the outer close prompt, press N or Escape to keep working, or Y to close. Idle shells also prompt.</li>
 </ol><p class="note" style="margin-top:10px">Closing the outer client may detach or end the Zellij session according to its on_force_close policy. The companion shared config uses detach; confirm the policy in the setup actually running. See <a href="wezterm-keymap.html#closing">close actions</a> and <a href="wezterm-architecture.html#lifetime">lifetime</a>.</p>
 </div></section>
 <section class="card " style="--accent:var(--mauve)" aria-labelledby="workflow-profile"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="workflow-profile">Use a machine-only launch profile</h2></div><div class="body">
