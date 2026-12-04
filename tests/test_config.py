@@ -136,6 +136,7 @@ else
     font_size = config.font_size,
     default_prog = config.default_prog or false,
     launch_menu = config.launch_menu,
+    palette_entries = callbacks['augment-command-palette'](),
     mac_blur = config.macos_window_background_blur or false,
     watched = watched,
     leader = config.leader or false,
@@ -195,7 +196,7 @@ return ok and config or w.config_builder()
                     self.assertEqual([entry['args'][0] for entry in menu],
                                      ['cmd.exe', 'powershell.exe'])
                 else:
-                    self.assertFalse(menu)
+                    self.assertEqual(menu, [{'label': 'Default shell', 'domain': 'CurrentPaneDomain'}])
                 if 'apple' in triple:
                     self.assertEqual(result['mac_blur'], 0)
                 else:
@@ -218,6 +219,21 @@ return ok and config or w.config_builder()
                for entry in result['key_tables']['wezterm']}
         self.assertEqual(wez[('W', 'CTRL|SHIFT')], {'CloseCurrentTab': {'confirm': True}})
 
+    def test_new_tab_shortcut_opens_the_launch_profile_picker(self):
+        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
+                       'x86_64-pc-windows-msvc']:
+            with self.subTest(triple=triple):
+                result = self.probe(triple=triple)
+                picker = next(entry['action'] for entry in result['palette_entries']
+                              if entry['brief'] == 'Open launch profile')
+                self.assertEqual(set(picker['ShowLauncherArgs']['flags'].split('|')),
+                                 {'FUZZY', 'LAUNCH_MENU_ITEMS'})
+                wez = {(entry['key'], entry['mods']): entry['action']
+                       for entry in result['key_tables']['wezterm']}
+                self.assertEqual(wez[('T', 'CTRL|SHIFT')], picker)
+                if 'apple' in triple:
+                    self.assertEqual(wez[('t', 'SUPER')], picker)
+
     def test_versioned_local_example_is_safe_on_every_platform(self):
         example = (ROOT / 'wezterm.local.lua').read_text(encoding='utf-8')
         for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
@@ -226,7 +242,7 @@ return ok and config or w.config_builder()
                 result = self.probe(triple=triple, local=example)
                 self.assertEqual(result['font_size'], 13)
                 self.assertIs(result['default_prog'], False)
-                self.assertEqual(len(result['launch_menu']), 2 if 'windows' in triple else 0)
+                self.assertEqual(len(result['launch_menu']), 2 if 'windows' in triple else 1)
 
     def test_local_toggle_customization_keeps_one_global_event(self):
         result = self.probe(local='''return function(config, wezterm)

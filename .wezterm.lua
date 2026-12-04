@@ -127,7 +127,9 @@ if is_windows then
   }
 end
 -- Add machine-specific tools to the installed local copy, outside this checkout.
--- The launcher also lists tabs and workspaces even when this menu is empty.
+local function open_launch_profile()
+  return act.ShowLauncherArgs { flags = 'FUZZY|LAUNCH_MENU_ITEMS' }
+end
 
 -- Input routing: WezTerm -> Zellij -> Neovim --------------------------------
 -- APP is the default in each window and after a config reload. Fullscreen and
@@ -216,7 +218,7 @@ local wez_keys = {
   key('phys:Equal', 'CTRL|SHIFT', act.IncreaseFontSize),
   key('phys:Minus', 'CTRL|SHIFT', act.DecreaseFontSize),
   key('phys:0', 'CTRL|SHIFT', act.ResetFontSize),
-  key('T', 'CTRL|SHIFT', act.SpawnTab 'CurrentPaneDomain'),
+  key('T', 'CTRL|SHIFT', open_launch_profile()),
   key('N', 'CTRL|SHIFT', act.SpawnWindow),
   key('W', 'CTRL|SHIFT', act.CloseCurrentTab { confirm = true }),
   key('Tab', 'CTRL', act.ActivateTabRelative(1)),
@@ -243,7 +245,7 @@ if is_macos then
     key('phys:Equal', 'SUPER|SHIFT', act.IncreaseFontSize),
     key('phys:Minus', 'SUPER', act.DecreaseFontSize),
     key('phys:0', 'SUPER', act.ResetFontSize),
-    key('t', 'SUPER', act.SpawnTab 'CurrentPaneDomain'),
+    key('t', 'SUPER', open_launch_profile()),
     key('n', 'SUPER', act.SpawnWindow),
     key('w', 'SUPER', act.CloseCurrentTab { confirm = true }),
   } do
@@ -259,7 +261,7 @@ wezterm.on('augment-command-palette', function()
   return {
     { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
     { brief = 'Switch workspace by name', action = act.ShowLauncherArgs { flags = 'FUZZY|WORKSPACES' } },
-    { brief = 'Open launch profile', action = act.ShowLauncherArgs { flags = 'FUZZY|LAUNCH_MENU_ITEMS' } },
+    { brief = 'Open launch profile', action = open_launch_profile() },
     { brief = 'Split pane to the left', action = act.SplitPane { direction = 'Left', command = { domain = 'CurrentPaneDomain' } } },
     { brief = 'Split pane above', action = act.SplitPane { direction = 'Up', command = { domain = 'CurrentPaneDomain' } } },
     {
@@ -388,6 +390,12 @@ if local_file then
   apply_local(config, wezterm, app_shortcuts)
 elseif read_code ~= 2 then
   error('Cannot read wezterm.local.lua: ' .. tostring(read_error))
+end
+
+-- Give the picker a usable choice when neither the platform nor the local
+-- file supplies a profile. Omitted args use the domain's default program.
+if not config.launch_menu or #config.launch_menu == 0 then
+  config.launch_menu = { { label = 'Default shell', domain = 'CurrentPaneDomain' } }
 end
 
 -- Catch legacy local-template overrides that would silently defeat APP mode.
