@@ -204,6 +204,29 @@ root. Install the home-directory copy before adding private settings. Other
 Always check `git status` before committing; another dotfiles repository may need
 its own ignore rule for the installed home-directory file.
 
+### Add a launch profile
+
+A launch profile is one item in `config.launch_menu`. For a working example,
+add this block **inside the existing function** in your installed
+`wezterm.local.lua`. It opens your default local shell in your home directory
+and works on Linux, macOS, and Windows.
+
+```lua
+table.insert(config.launch_menu, {
+  label = 'Home shell',
+  domain = { DomainName = 'local' },
+  cwd = wezterm.home_dir,
+})
+```
+
+`label` is the name you search for. `domain` selects where the program runs,
+and `cwd` sets its starting directory. To launch a particular program, add
+an `args` list with the executable first and each argument in its own string.
+
+After reloading the config, press `Ctrl+Shift+F12` to enter WEZ, then
+`Ctrl+Shift+T` (`Cmd+T` on macOS). Type **Home shell** and press Enter.
+If the entry is missing, [check which config WezTerm loaded](#the-appearance-or-private-menu-did-not-change).
+
 ## Validate and start
 
 Check the installed home-directory config explicitly:

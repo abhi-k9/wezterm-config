@@ -8,8 +8,8 @@ local is_macos = wezterm.target_triple:find('apple') ~= nil
 -- Edit these values directly, or override them in wezterm.local.lua beside
 -- the installed config. The repository's local file is a tracked public
 -- example; keep private overrides in the installed copy outside this checkout.
--- Local overrides follow the shared defaults; APP clipboard options are then
--- used to finish building the global shortcuts.
+-- The local function receives the shared defaults and key tables. Once it
+-- returns, fill an empty launch menu and apply its APP clipboard preferences.
 -- Reference: https://wezterm.org/config/files.html
 
 -- Fonts --------------------------------------------------------------------
@@ -126,7 +126,9 @@ if is_windows then
     { label = 'Windows PowerShell', args = { 'powershell.exe', '-NoLogo' } },
   }
 end
--- Add machine-specific tools to the installed local copy, outside this checkout.
+-- Both the WEZ new-tab shortcut and the palette's "Open launch profile" use
+-- this picker. It reads the final launch_menu when opened and spawns the
+-- selected entry in a new tab. Escape dismisses it before anything starts.
 local function open_launch_profile()
   return act.ShowLauncherArgs { flags = 'FUZZY|LAUNCH_MENU_ITEMS' }
 end
@@ -257,6 +259,8 @@ if is_macos then
   end
 end
 
+-- WezTerm records palette selections by their brief text in recent-commands.json.
+-- Keep these labels stable so their usage history survives a config update.
 wezterm.on('augment-command-palette', function()
   return {
     { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
@@ -269,6 +273,7 @@ wezterm.on('augment-command-palette', function()
       action = act.PromptInputLine {
         description = 'Enter a tab title (leave empty for the automatic title)',
         action = wezterm.action_callback(function(window, pane, title)
+          -- Escape supplies nil. Submitting an empty title restores automatic naming.
           if title ~= nil then
             window:active_tab():set_title(title)
           end
@@ -284,6 +289,7 @@ end)
 -- There is no automatic switch based on a process name or Zellij's lock state.
 local commands = {
   key('Escape', 'NONE', act.SendKey { key = 'Escape', mods = 'NONE' }),
+  -- Fast path for the domain's default program. Ctrl+Shift+T offers profiles.
   key('c', 'NONE', act.SpawnTab 'CurrentPaneDomain'),
   key('x', 'NONE', act.CloseCurrentPane { confirm = true }),
   key('b', 'NONE', act.ActivateTabRelative(-1)),

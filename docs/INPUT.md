@@ -90,35 +90,6 @@ in APP. Escape cancels a pending prefix and sends one Escape to the application.
 An unknown command cancels the prefix and follows normal WEZ routing. F12 stays
 available to Zellij, including when a prefix is pending.
 
-To rename the current outer tab, open the WEZ command palette with
-`Ctrl+Shift+P`, search for **Rename tab**, enter a title, and press Enter.
-Submit an empty title to restore the automatic title, or press Escape to cancel.
-
-In WEZ, `Ctrl+Shift+T` (`Cmd+T` on macOS) opens the same searchable picker as
-**Open launch profile** in the palette. Choose a profile to open it in a new
-outer tab, or press Escape to cancel. If your launch menu is empty, the picker
-offers **Default shell**. Prefix `c` still opens a tab directly.
-
-Open the command palette with an empty search to see previously selected
-commands first. WezTerm combines recency and frequency into one ranking and
-remembers selections across restarts. Typing a query ranks commands by how
-well they match. [WezTerm command palette](https://wezterm.org/config/lua/keyassignment/ActivateCommandPalette.html)
-
-If the palette forgets selections, check the debug overlay (`Ctrl+Shift+L`
-in WEZ) for `Error while saving recents`. WezTerm stores `recent-commands.json`
-in its data folder. If the folder is missing, create it once, then run a
-command from the palette and reopen it with an empty search.
-
-| Platform | Create the palette history folder |
-| --- | --- |
-| Windows (PowerShell) | `[IO.Directory]::CreateDirectory((Join-Path $env:APPDATA 'wezterm'))` |
-| Linux | `mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/wezterm"` |
-| macOS | `mkdir -p "$HOME/Library/Application Support/wezterm"` |
-
-The palette also offers **Switch tab by name** and **Switch workspace by name**.
-**Split pane to the left** and
-**Split pane above** open a new outer pane in the current pane’s domain.
-
 The mode belongs to the **WezTerm GUI window**, covering its outer tabs/panes.
 Other windows have independent modes. New windows start APP; reloading the
 configuration clears key-table activations and returns windows to APP. The
@@ -136,6 +107,48 @@ keyboard-routing policy: it does not disable mouse bindings, the scrollbar,
 native window controls, or OS/application-menu actions. Terminal encoding still
 applies; forwarding does not guarantee every modified key is distinguishable
 under every terminal protocol.
+
+## Open a tab
+
+In WEZ, press `Ctrl+Shift+T` (`Cmd+T` on macOS) to open the same picker as
+**Open launch profile** in the palette. Type part of the profile name, use
+the arrow keys to highlight a match, then press Enter. Escape cancels.
+
+The picker lists entries from `config.launch_menu`. On Windows the shared
+config supplies **Command Prompt** and **Windows PowerShell**. On any platform,
+if the menu is empty after loading your local file, the picker offers
+**Default shell**. [Add a launch profile](SETUP.md#add-a-launch-profile)
+
+For a tab with the default program in the current pane’s domain, press
+`Ctrl+Shift+Space`, release it, then press `c`. This opens the tab immediately.
+
+## Command palette and history
+
+In WEZ, open the palette with `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS). Leave
+the search empty to repeat a command. WezTerm ranks previous palette selections
+by a combination of recency and frequency and remembers them across restarts.
+Using a direct shortcut leaves that ranking unchanged. Once you type a query,
+results are ranked by how well they match. [WezTerm command palette](https://wezterm.org/config/lua/keyassignment/ActivateCommandPalette.html)
+
+For example, search for **Rename tab** and press Enter. Type a title and press
+Enter again to apply it. An empty title restores the automatic name. Escape
+cancels the edit. Reopen the palette with an empty search to find **Rename tab**
+among your previously used commands.
+
+**Switch tab by name** and **Switch workspace by name** open searchable pickers.
+**Split pane to the left** and **Split pane above** create a pane in the active
+pane’s domain.
+
+If the palette forgets selections, check the debug overlay (`Ctrl+Shift+L`
+in WEZ) for `Error while saving recents`. WezTerm stores `recent-commands.json`
+in its data folder. If the folder is missing, create it once, then run a
+command from the palette and reopen it with an empty search.
+
+| Platform | Create the palette history folder |
+| --- | --- |
+| Windows (PowerShell) | `[IO.Directory]::CreateDirectory((Join-Path $env:APPDATA 'wezterm'))` |
+| Linux | `mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/wezterm"` |
+| macOS | `mkdir -p "$HOME/Library/Application Support/wezterm"` |
 
 ## Daily editing
 

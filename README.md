@@ -37,10 +37,19 @@ extensions: `enabled = false` disables both, while `copy = false` or
 options block and per-machine overrides in the local file.
 Explicit local bindings take precedence over generated clipboard defaults.
 
-Toggle **WEZ** for outer-terminal search/font/tab controls. In WEZ,
-**Ctrl+Shift+Space**, release, then a command key opens the launcher (`p`), creates
-an outer tab (`c`), closes an outer pane (`x`), etc. Return APP for daily editing.
-The mode is window-local; config reloads reset APP. OS-owned controls still apply.
+Press **Ctrl+Shift+F12** until the tab bar shows **WEZ** to use these shortcuts.
+For a prefix command, press **Ctrl+Shift+Space**, release it, then press the
+letter within two seconds. Toggle back to APP when you finish.
+
+| In this WezTerm window | Shortcut | What happens |
+| --- | --- | --- |
+| Open a tab with a profile | `Ctrl+Shift+T` (macOS `Cmd+T`) | Type part of a profile name. Enter launches the selection and Escape cancels. |
+| Open a tab with the default shell | Prefix, then `c` | Opens a tab immediately in the active pane’s domain, such as the local machine. |
+| Find or repeat a command | `Ctrl+Shift+P` (macOS `Cmd+Shift+P`) | An empty search shows commands used through the palette first. Type to search all commands. |
+| Close the active tab | `Ctrl+Shift+W` (macOS `Cmd+W`) | Prompts before closing its live panes, even at an idle shell. Press `Y` to close or Escape to cancel. |
+
+To add a choice to the picker, see [Add a launch profile](docs/SETUP.md#add-a-launch-profile).
+For command ordering and history troubleshooting, see [Command palette and history](docs/INPUT.md#command-palette-and-history).
 
 See [the input-routing guide](docs/INPUT.md) for the complete mode contract,
 clipboard, scrolling, closing, customization, and migration from the old leader.
@@ -98,7 +107,8 @@ if using `~/.wezterm.lua`, the local file belongs at `~/wezterm.local.lua`.
 If using a symlink, check the active `wezterm.config_dir` in WezTerm's debug
 overlay rather than assuming which directory contains the loaded config.
 
-The local file returns a function and runs after all shared settings:
+The local file returns a function that receives the shared defaults. WezTerm
+uses the resulting launch menu and APP shortcut options when you reload.
 
 ```lua
 return function(config, wezterm)

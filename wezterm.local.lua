@@ -65,6 +65,9 @@ return function(config, wezterm, app_shortcuts)
   -- end
 
   -- Machine-only launcher ---------------------------------------------------
+  -- Each launch_menu entry becomes a choice in the WEZ Ctrl+Shift+T picker
+  -- (Cmd+T on macOS). The label is the searchable name. Each item in args
+  -- is one argument, starting with the executable. Append to keep other entries.
   -- Workstation tools: put initialization in a local wrapper script. Checking
   -- for that script keeps its menu entry off machines where it is unavailable.
   -- For dependent setup steps, the wrapper should stop/report on failure instead
