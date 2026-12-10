@@ -1,4 +1,9 @@
-"""Configuration behavior checks using WezTerm's real Lua and schema APIs."""
+"""Exercise the shared Lua config through WezTerm's headless show-keys command.
+
+Each probe runs in a fresh process with its own profile directory. Python
+checks the exported configuration. The embedded Lua also exercises GUI event
+handlers using small stand-ins for windows and panes.
+"""
 import itertools
 import json
 import os
@@ -17,6 +22,13 @@ WEZTERM = os.environ.get('WEZTERM_BIN') or shutil.which('wezterm')
 class ConfigTests(unittest.TestCase):
     def probe(self, *, triple='x86_64-unknown-linux-gnu', local=None,
               expected_error=None, read_failure=False, resolved=False):
+        """Load the config for a simulated platform and return its observed settings.
+
+        Pass Lua source as local to supply a profile, or omit it to test a
+        missing file. read_failure simulates an unreadable profile even on
+        hosts with different permission rules. expected_error checks the Lua
+        diagnostic. resolved also returns WezTerm's normalized key map.
+        """
         with tempfile.TemporaryDirectory(prefix='wezterm-config-test-') as directory:
             path = Path(directory)
             if local is not None:
@@ -24,9 +36,12 @@ class ConfigTests(unittest.TestCase):
             quote = lambda value: json.dumps(str(value), ensure_ascii=False)
             script = '''
 local w = require 'wezterm'
+-- Select the OS branch and the private profile directory independently of
+-- the machine running Python. Keep WezTerm's own action and config builders.
 w.target_triple = TRIPLE
 w.config_dir = DIRECTORY
 local callbacks, watched = {}, {}
+-- Capture registrations so the probe can deliver GUI events in a known order.
 w.on = function(name, callback) callbacks[name] = callback end
 w.add_to_config_reload_watch_list = function(value) watched[#watched + 1] = value end
 local original_open = io.open
@@ -47,6 +62,8 @@ else
   local callback = assert(callbacks['update-status'], 'missing status callback')
   local status, active_table
   local config_reads, status_writes = 0, 0
+  -- Count palette lookups separately from writes to the tab bar. An idle
+  -- window must keep polling even when it can reuse the formatted colors.
   local palette = { tab_bar = { active_tab = {
     fg_color = '#181926', bg_color = '#c6a0f6',
   } } }
@@ -72,6 +89,7 @@ else
   active_table = 'wezterm'
   callback(window)
   assert(status:find('WEZ'), 'WEZ badge missing')
+  -- wezterm.format encodes #c6a0f6 as decimal RGB in the status string.
   assert(status:find('198:160:246', 1, true), 'effective palette not used')
   active_table = 'wezterm_commands'
   callback(window)
@@ -121,6 +139,8 @@ else
   callback(race_window)
   assert(race_status:find('0:255:0', 1, true), 'reloaded colors must remain cached')
   local actions = {}
+  -- Record the requested actions. The probe controls active_table itself
+  -- because show-keys has no GUI window to apply the actions to.
   window.perform_action = function(_, action) actions[#actions + 1] = action end
   local toggle = assert(callbacks['toggle-input-mode'])
   toggle(window, {})
@@ -148,6 +168,8 @@ else
     toggle_actions = actions,
   }
 end
+-- Use a separate file for test data. stdout belongs to show-keys and lets
+-- Python check how WezTerm resolves bindings after it loads the config.
 local output = assert(io.open(RESULT, 'w'))
 output:write(w.json_encode(result))
 output:close()
@@ -296,6 +318,8 @@ return ok and config or w.config_builder()
                         {'key': 'v', 'mods': 'SUPER', 'action': {'PasteFrom': 'Clipboard'}}])
 
     def test_app_clipboard_switches_preserve_wez_controls_and_application_keys(self):
+        # Exercise all eight master/copy/paste combinations on each platform.
+        # A switch may change the global map while WEZ retains both actions.
         for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
                        'x86_64-pc-windows-msvc']:
             for enabled, copy, paste in itertools.product([False, True], repeat=3):

@@ -3,6 +3,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="description" content="Choose a reference · APP/WEZ input routing and nested terminal work">
 <title>WezTerm — Cheatsheets</title><style>
+    /* Each sheet carries its own CSS for offline use. Mirror shared style changes across the four HTML files. */
     :root {
       /* Catppuccin Macchiato; overlay2 keeps small notes readable on dark surfaces. */
       --bg:#24273a;--surface:#1e2030;--overlay:#363a4f;--muted:#a5adcb;
@@ -62,6 +63,7 @@
     .locations th{white-space:normal;width:26%}
     footer{display:flex;justify-content:space-between;gap:15px;margin-top:18px;padding-top:12px;
       border-top:1px solid var(--overlay);color:var(--muted);font-size:11px}
+    /* Wide cards span both columns on tablets. The phone layout stacks all cards in reading order. */
     @media(max-width:1180px){
       .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}
       th{white-space:normal}header{align-items:flex-start}.meta{max-width:330px}
@@ -73,6 +75,7 @@
       th{width:38%;white-space:normal}th,td{padding:7px 10px}.badge{font-size:9px}
       footer>span{display:block;margin-top:6px}
     }
+    /* Print with a light palette and keep each card together across page breaks where space permits. */
     @media print{
       :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
         --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
@@ -105,6 +108,7 @@
 </head><body><div class="sheet">
 <header><div><h1>WezTerm — Cheatsheets</h1><p class="subtitle">Choose a reference · APP/WEZ input routing and nested terminal work</p></div><div class="meta"><p>Linux · Windows · macOS</p><p>Catppuccin Macchiato · offline · printable</p><p>APP by default · WEZ controls on demand</p></div></header>
 <nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html" aria-current="page">Overview</a> <a href="wezterm-keymap.html">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html">Architecture</a></nav><p class="intro">The original cheatsheet URL remains an overview. Daily typing starts APP; Ctrl+Shift+F12 enables outer WEZ controls when needed.</p>
+<!-- This filename is the original cheatsheet URL. Keep the overview links relative so readers can navigate from a local copy. -->
 <main class="grid">
 <section class="card " style="--accent:var(--blue)" aria-labelledby="keymap"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="keymap">Keymap</h2></div><div class="body">
 <p>Look up fullscreen and toggle keys, optional APP copy/paste shortcuts (enabled by default), WEZ controls, prefix commands, and inner/outer close and scroll actions.</p><p><a href="wezterm-keymap.html">Open keymap →</a></p>

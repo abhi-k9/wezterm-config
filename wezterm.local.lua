@@ -10,6 +10,8 @@
 -- This function runs AFTER the shared settings. A missing installed local file
 -- is fine; syntax/runtime errors in a present file deliberately surface.
 -- The optional third argument controls the shared APP shortcut extensions.
+-- Edit the supplied tables in place. The shared config reads them after this
+-- function returns, when it fills an empty menu and installs APP shortcuts.
 -- Older private functions accepting only (config, wezterm) remain compatible.
 return function(config, wezterm, app_shortcuts)
   -- Appearance --------------------------------------------------------------
@@ -45,8 +47,8 @@ return function(config, wezterm, app_shortcuts)
   --     end),
   --   },
   -- })
-  -- To change the always-on toggle, edit only its key/modifiers; its action
-  -- stays the same. Named tables fall through to that one global binding.
+  -- At this point config.keys holds fullscreen first and the mode toggle
+  -- second. Edit the toggle's chord here to keep its existing event action.
   -- config.keys[2].key = 'F11'
   -- config.keys[2].mods = 'CTRL|SHIFT'
   -- To change the WEZ-only command prefix, edit the first WEZ binding:
