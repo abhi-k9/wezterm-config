@@ -1,3 +1,5 @@
+-- WezTerm evaluates this file on startup and reload. The builder checks
+-- config fields against WezTerm's schema. Event callbacks run later in the GUI.
 local wezterm = require 'wezterm'
 local act = wezterm.action
 local config = wezterm.config_builder()
@@ -164,6 +166,8 @@ local function key(key_name, mods, action)
   return { key = key_name, mods = mods, action = action }
 end
 
+-- Both modes use the same host clipboard actions. Each caller supplies its
+-- own binding list so the local APP switches can be applied independently.
 local function add_clipboard_bindings(keys, enable_copy, enable_paste)
   if enable_copy then
     table.insert(keys, key('C', 'CTRL|SHIFT', act.CopyTo 'Clipboard'))
@@ -175,7 +179,8 @@ local function add_clipboard_bindings(keys, enable_copy, enable_paste)
   end
 end
 
--- A single global event toggles the current GUI window. Named tables fall
+-- APP is represented by an empty key-table stack. Entering WEZ pushes a
+-- persistent table onto the current window's stack. Named tables fall
 -- through to the global fullscreen, toggle, and enabled APP clipboard shortcuts.
 -- Clearing the stack also exits a pending command prefix. CopyMode Close is
 -- harmless outside the copy/search UI and releases that UI when returning APP.
@@ -193,6 +198,8 @@ wezterm.on('toggle-input-mode', function(window, pane)
   end
 end)
 
+-- The public override example edits the toggle at config.keys[2]. Keep these
+-- first two entries in this order until the local profile has run.
 config.keys = {
   key('Enter', 'ALT', act.ToggleFullScreen),
   key('F12', 'CTRL|SHIFT', act.EmitEvent 'toggle-input-mode'),
@@ -228,6 +235,8 @@ local wez_keys = {
   key('PageUp', 'SHIFT', act.ScrollByPage(-1)),
   key('PageDown', 'SHIFT', act.ScrollByPage(1)),
 }
+-- Direct number shortcuts start at 1. ActivateTab takes a zero-based index
+-- and treats -1 as the last tab. The macOS Cmd shortcuts use the same mapping.
 for index = 1, 9 do
   table.insert(wez_keys, key('phys:' .. tostring(index), 'CTRL|SHIFT',
     act.ActivateTab(index == 9 and -1 or index - 1)))
@@ -313,6 +322,7 @@ local commands = {
   key('[', 'NONE', act.ActivateCopyMode),
   key('?', 'SHIFT', act.ActivateCommandPalette),
 }
+-- After the prefix, each digit matches the index displayed in the tab bar.
 for index = 0, 9 do
   table.insert(commands, key(tostring(index), 'NONE', act.ActivateTab(index)))
 end
@@ -328,6 +338,8 @@ local function update_badge(window)
   local id = window:window_id()
   local state = badge_cache[id]
   if not state then
+    -- Look up windows by ID, but reuse slots in a fixed cycle. A window
+    -- evicted here rebuilds its own colors on its next status update.
     local old_id = badge_slots[next_badge_slot]
     if old_id then badge_cache[old_id] = nil end
     state = {}
@@ -379,13 +391,15 @@ end)
 -- avoids accidentally finding an unrelated Lua module on package.path.
 -- The checkout includes a no-op example under this name. Home installations
 -- can use their own private copy or omit it entirely.
--- Absence is fine; unreadable files, syntax errors, and runtime errors are not
--- silently ignored. The local file must return function(config, wezterm).
+-- The local file returns a function that edits config in place. Its optional
+-- third argument is the APP shortcut options table. Older profiles ignore it.
 -- After creating the local file for the first time, enter WEZ with
 -- Ctrl+Shift+F12, then reload with Ctrl+Shift+r (Cmd+r on macOS). A new
 -- local file may not be watchable until this first manual reload.
 local local_path = wezterm.config_dir .. '/wezterm.local.lua'
 wezterm.add_to_config_reload_watch_list(local_path)
+-- io.open supplies an OS error number. Only ENOENT (2) means the optional
+-- profile is absent. Report read failures separately from Lua load errors.
 local local_file, read_error, read_code = io.open(local_path, 'r')
 if local_file then
   local_file:close()

@@ -3,6 +3,9 @@
 A documented configuration for Linux, Windows, and macOS, with Catppuccin
 Macchiato, a visible APP/WEZ input badge, and controls for outer tabs/panes when needed.
 
+To install the config, follow the [setup guide](docs/SETUP.md). To change it
+and run it directly from a clone, start with the [developer quick start](#developer-quick-start).
+
 Open a focused HTML cheatsheet in a browser:
 
 | Sheet | Use it for |
@@ -161,19 +164,49 @@ tabs. An outer close disconnects its Zellij client. See the [closing keymap](che
 [workflow](cheatsheets/wezterm-workflows.html#workflow-close), and
 [architecture](cheatsheets/wezterm-architecture.html#lifetime).
 
-## Checks
+## Developer quick start
 
-This configuration targets WezTerm `20240203-110809-5046fc22` or newer. After a
-version change, load it and inspect fonts and bindings:
+Install Git, WezTerm `20240203-110809-5046fc22` or newer, and Python 3 for the
+tests. The tests use the Python standard library. From a terminal, clone the
+repository and inspect the bindings WezTerm builds from this checkout.
 
 ```sh
-wezterm --config-file /path/to/.wezterm.lua show-keys --lua
-wezterm --config-file /path/to/.wezterm.lua ls-fonts
+git clone https://github.com/abhi-k9/wezterm-config.git
+cd wezterm-config
+wezterm --config-file ./.wezterm.lua show-keys --lua
+```
+
+Look for `wezterm_commands` in the output. If it is missing, check the
+diagnostics. WezTerm can fall back to its defaults after a configuration error.
+The explicit path loads the public local example beside the checkout's Lua file.
+
+| To change | Start here |
+| --- | --- |
+| A shared default or shortcut | [.wezterm.lua](.wezterm.lua) defines appearance and launch defaults first. Find `wez_keys` for direct WEZ shortcuts or `commands` for keys pressed after the prefix. |
+| A machine-specific setting | [wezterm.local.lua](wezterm.local.lua) shows the override function. Edit the copy beside your installed config for personal settings. |
+| Expected behavior | [tests/test_config.py](tests/test_config.py) loads the shared config through WezTerm. Use `probe(local=...)` to exercise a private profile in a temporary directory. |
+| Shortcut documentation | Update the [input guide](docs/INPUT.md) and the relevant [offline cheatsheets](cheatsheets/README.md) when a binding changes. |
+
+For a first edit, change `config.font_size` in the checkout and open a separate
+WezTerm process to see the result. Close that window and restore the value
+after the experiment. The suite checks the shared default font size.
+
+```sh
+wezterm --config-file ./.wezterm.lua start --always-new-process
+```
+
+### Checks
+
+From the repository root, inspect font resolution and run the behavior tests.
+
+```sh
+wezterm --config-file ./.wezterm.lua ls-fonts
 python3 -m unittest discover -s tests -v
 ```
 
-Use `python` instead of `python3` where appropriate. Tests use a WezTerm binary
-on PATH, or the executable specified by `WEZTERM_BIN`. They exercise the real
+On Windows, use `py -3` or `python` for your Python 3 installation.
+If every test reports `skipped`, put `wezterm` on PATH or set `WEZTERM_BIN` to
+the full path of its executable and rerun. The tests exercise the real
 Lua/configuration APIs, the APP shortcut allowlist, mode transitions, OS branches,
 all APP clipboard switch combinations, optional overrides, legacy-override
 rejection, resolved binding precedence, badge cache invalidation, and error paths.
