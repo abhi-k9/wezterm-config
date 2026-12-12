@@ -190,7 +190,9 @@ settings and can append to `config.launch_menu`. To customize APP shortcuts,
 accept the optional third function argument `app_shortcuts` and set its
 `enabled`, `copy`, or `paste` booleans. Existing two-argument private profiles
 remain compatible; you do not need to replace a working private file. See
-[APP extension settings](INPUT.md#configure-app-extensions).
+[APP extension settings](INPUT.md#configure-app-extensions). The optional fourth
+argument, `bindings`, lets you [remap the toggle or prefix](INPUT.md#remap-the-toggle-or-prefix)
+by name.
 
 After creating it for the first time, toggle WEZ with `Ctrl+Shift+F12`, then
 reload with `Ctrl+Shift+r` or `Cmd+r` on macOS. The badge returns APP.
@@ -336,6 +338,15 @@ macOS, then repeat the installed-config check. A reload returns APP. These comma
 changes before copying anything.
 
 ## Troubleshooting
+
+| Symptom | Likely cause | What to check |
+| --- | --- | --- |
+| Reload or new tab sends input to the shell | The window is in APP | Press `Ctrl+Shift+F12` if the badge says APP, then retry in WEZ. [Reload steps](../README.md#reload-configuration) |
+| Updated settings or profiles are missing | The checkout and active files differ | Check `wezterm.config_file` and `wezterm.config_dir` in the debug overlay. [File locations](#the-appearance-or-private-menu-did-not-change) |
+| The picker shows only **Default shell** | The final launch menu is empty | [Add a profile](#add-a-launch-profile) or check its platform and tool availability checks. |
+| The command palette forgets previous choices | WezTerm cannot save its history | Check for `Error while saving recents` and [restore the history folder](INPUT.md#restore-palette-history). |
+| Escape leaves a rename prompt open | The prompt contains text | Press `Ctrl+C` to cancel or Enter to apply the title. |
+| The mode badge is missing and shortcuts revert to defaults | WezTerm may have rejected the config | [Validate the active file](#validate-and-start). Check for both `wezterm` and `wezterm_commands` under `key_tables` in the output. |
 
 ### WezTerm command not found
 

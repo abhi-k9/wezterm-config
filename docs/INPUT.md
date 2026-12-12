@@ -36,7 +36,7 @@ does not install or modify Zellij or Neovim.
 The `.wezterm.lua` input section contains these ordinary Lua options:
 
 ```lua
-local app_shortcuts = {
+local app_shortcut_defaults = {
   enabled = true, -- Master switch for all optional APP shortcuts.
   copy = true,    -- Ctrl+Shift+C; also Cmd+C on macOS.
   paste = true,   -- Ctrl+Shift+V; also Cmd+V on macOS.
@@ -75,6 +75,44 @@ do not set `config.app_shortcuts`. The shared config builds the optional global
 bindings after applying local preferences. A missing local file uses the shared
 defaults. Reload after changing the settings; the badge returns to APP.
 
+## Remap the toggle or prefix
+
+In the installed `wezterm.local.lua`, add the fourth argument to your existing
+function. The example below changes the toggle to `Ctrl+Shift+F11` and the WEZ
+prefix to `Ctrl+Alt+Space`. Use either change independently.
+
+```lua
+return function(config, wezterm, app_shortcuts, bindings)
+  bindings.toggle.key = 'F11'
+  bindings.prefix.mods = 'CTRL|ALT'
+end
+```
+
+The two names refer to the live key bindings. Edit their `key` or `mods` fields
+in place so the actions stay attached. The prefix uses a literal space (`' '`).
+Existing functions that accept two or three arguments continue to work.
+After a reload, check the badge using your new toggle.
+
+## How configuration and input routing work
+
+```mermaid
+flowchart TD
+  Shared["Load .wezterm.lua defaults and key tables"] --> Local["Apply wezterm.local.lua if present"]
+  Local --> Final["Fill an empty launch menu and apply clipboard options"]
+  Final --> APP["Start each window in APP"]
+  APP -->|Ctrl+Shift+F12| WEZ["WEZ shortcuts"]
+  WEZ -->|Ctrl+Shift+F12| APP
+  WEZ -->|Ctrl+Shift+Space| CMD["WEZ · CMD"]
+  CMD -->|One command or two seconds| WEZ
+  APP -->|Key press| Global["Global shortcuts"]
+  WEZ -->|Unmatched key| Global
+  Global -->|Unmatched key| Shell["Shell or Zellij"]
+  Shell -->|Forwarded input| Editor["Application such as Neovim"]
+```
+
+The diagram shows the default chords. Reloading starts the loading sequence
+again. The mode toggle applies to one window at a time.
+
 ## What the modes do
 
 | State | Keyboard routing |
@@ -108,6 +146,14 @@ native window controls, or OS/application-menu actions. Terminal encoding still
 applies; forwarding does not guarantee every modified key is distinguishable
 under every terminal protocol.
 
+## Choose a picker
+
+| In WEZ | Shortcut | What you can select |
+| --- | --- | --- |
+| Profile picker | `Ctrl+Shift+T` or macOS `Cmd+T` | A program to start in a new tab. Type to filter immediately. |
+| Launcher | `Ctrl+Shift+Space`, then `p` | A launch profile, existing tab, or workspace. Press `/` to filter. |
+| Command palette | `Ctrl+Shift+P` or macOS `Cmd+Shift+P` | An action such as **Rename tab**, **Split pane above**, or **Open launch profile**. |
+
 ## Open a tab
 
 In WEZ, press `Ctrl+Shift+T` (`Cmd+T` on macOS) to open the same picker as
@@ -131,13 +177,16 @@ Using a direct shortcut leaves that ranking unchanged. Once you type a query,
 results are ranked by how well they match. [WezTerm command palette](https://wezterm.org/config/lua/keyassignment/ActivateCommandPalette.html)
 
 For example, search for **Rename tab** and press Enter. Type a title and press
-Enter again to apply it. An empty title restores the automatic name. Escape
-cancels the edit. Reopen the palette with an empty search to find **Rename tab**
-among your previously used commands.
+Enter again to apply it. An empty title restores the automatic name.
+**Ctrl+C cancels even after typing.** Escape cancels when the input is empty.
+Reopen the palette with an empty search to find **Rename tab** among your
+previously used commands.
 
 **Switch tab by name** and **Switch workspace by name** open searchable pickers.
 **Split pane to the left** and **Split pane above** create a pane in the active
 pane’s domain.
+
+### Restore palette history
 
 If the palette forgets selections, check the debug overlay (`Ctrl+Shift+L`
 in WEZ) for `Error while saving recents`. WezTerm stores `recent-commands.json`
@@ -149,6 +198,12 @@ command from the palette and reopen it with an empty search.
 | Windows (PowerShell) | `[IO.Directory]::CreateDirectory((Join-Path $env:APPDATA 'wezterm'))` |
 | Linux | `mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/wezterm"` |
 | macOS | `mkdir -p "$HOME/Library/Application Support/wezterm"` |
+
+Run **Rename tab** from the palette, reopen it with an empty search, and
+check for the entry after restarting WezTerm. If saving still fails, check
+write access to the folder and any existing `recent-commands.json`. Creating
+the folder lets WezTerm save future selections. Recovering deleted history
+requires a backup of that file.
 
 ## Daily editing
 
@@ -278,6 +333,9 @@ keyboard layout.
   WezTerm window, without changing Zellij's lock state.
 - WEZ: prefix `p` opens the launcher; fonts/clipboard work; returning APP releases
   WezTerm copy/search input capture. Another new window still starts APP.
+- In WEZ, open **Rename tab**, enter a title, reload with `Ctrl+Shift+R`,
+  then press Enter. Confirm the title is applied. Reopen the prompt and try
+  `Ctrl+C` after typing to keep the title, then submit an empty title to reset it.
 - Scrolling: Zellij's Scroll mode reads the intended inner pane; the outer
   scrollbar is not used as an inner-pane history selector.
 - Reload: badge returns APP; private launch entries are still available in the

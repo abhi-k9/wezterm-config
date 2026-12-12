@@ -1,0 +1,33 @@
+name: WezTerm configuration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Extract the minimum supported WezTerm release
+        working-directory: ${{ runner.temp }}
+        env:
+          RELEASE: 20240203-110809-5046fc22
+          DIGEST: 34010a07076d2272c4d4f94b5e0dae608a679599e8d729446323f88f956c60f0
+        run: |
+          curl --fail --location --retry 3 --output wezterm.AppImage \
+            "https://github.com/wezterm/wezterm/releases/download/$RELEASE/WezTerm-$RELEASE-Ubuntu20.04.AppImage"
+          echo "$DIGEST  wezterm.AppImage" | sha256sum --check
+          chmod +x wezterm.AppImage
+          ./wezterm.AppImage --appimage-extract > /dev/null
+          ./squashfs-root/AppRun --version
+          echo "WEZTERM_BIN=$RUNNER_TEMP/squashfs-root/AppRun" >> "$GITHUB_ENV"
+      - name: Test the config and resolved keymaps
+        run: python3 -m unittest discover -s tests -v

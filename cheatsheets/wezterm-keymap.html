@@ -124,9 +124,9 @@
 <section class="card " style="--accent:var(--blue)" aria-labelledby="wez-controls"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="wez-controls">WEZ only — search, view, and reload</h2></div><div class="body">
 <table class="scope-table" aria-label="WEZ direct controls">
 <tr><th scope="row"><kbd>Ctrl+Shift+f</kbd></th><td>Outer-terminal search; macOS Cmd+f.</td></tr>
-<tr><th scope="row"><kbd>Ctrl+Shift+p</kbd></th><td>Open the command palette (macOS Cmd+Shift+p). Leave the search empty to repeat a recent or frequently used command. Type to find actions such as <strong>Rename tab</strong> or <strong>Open launch profile</strong>. <a href="../docs/INPUT.md#command-palette-and-history">Palette history</a>.</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+p</kbd></th><td>Open the command palette (macOS Cmd+Shift+p). Leave the search empty to repeat a recent or frequently used command. Type to find <strong>Rename tab</strong> or <strong>Open launch profile</strong>. In the rename prompt, Ctrl+C cancels after typing. Submit an empty title to restore automatic naming. <a href="../docs/INPUT.md#command-palette-and-history">Palette history</a>.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></th><td>Font size increase / decrease / reset; macOS Cmd+= / - / 0.</td></tr>
-<tr><th scope="row"><kbd>Ctrl+Shift+r</kbd></th><td>Reload; macOS Cmd+r. Reload resets input modes to APP.</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+r</kbd></th><td>Reload configuration (macOS Cmd+r). If the badge says APP, first press <kbd>Ctrl+Shift+F12</kbd>. <a href="wezterm-workflows.html#workflow-update">Reload steps</a>.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+l</kbd></th><td>Debug overlay.</td></tr>
 </table><p class="note" style="margin-top:10px">These keyboard actions are not reserved in APP. WezTerm’s own copy/search/picker UI temporarily handles its UI keys; toggling APP closes copy/search.</p>
 </div></section>
@@ -149,7 +149,7 @@
 <tr><th scope="row"><kbd>h</kbd> / <kbd>j</kbd> / <kbd>k</kbd> / <kbd>l</kbd></th><td>Focus left / down / up / right.</td></tr>
 <tr><th scope="row"><kbd>←</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> / <kbd>→</kbd></th><td>Resize focused outer pane by five cells.</td></tr>
 <tr><th scope="row"><kbd>f</kbd> / <kbd>z</kbd></th><td>Pane picker / zoom toggle.</td></tr>
-<tr><th scope="row"><kbd>p</kbd> / <kbd>w</kbd></th><td>Launcher (profiles/tabs/workspaces) / outer workspace selector.</td></tr>
+<tr><th scope="row"><kbd>p</kbd> / <kbd>w</kbd></th><td>Launcher for profiles, tabs and workspaces (press / to filter) / workspace selector.</td></tr>
 <tr><th scope="row"><kbd>s</kbd> / <kbd>[</kbd></th><td>Outer search / copy mode.</td></tr>
 <tr><th scope="row"><kbd>r</kbd> / <kbd>Shift+?</kbd></th><td>Reload / command palette.</td></tr>
 </table><p class="note" style="margin-top:10px">This prefix is not bound in APP. An unknown key cancels the prefix and follows WEZ routing. Escape cancels it and sends one Escape onward. F12 also passes through a pending prefix.</p>

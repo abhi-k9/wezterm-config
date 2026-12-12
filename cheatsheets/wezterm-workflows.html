@@ -175,13 +175,12 @@
 <li>Re-enter APP for work. An outer workspace is not a saved Zellij/Neovim application state.</li>
 </ol>
 </div></section>
-<section class="card " style="--accent:var(--blue)" aria-labelledby="workflow-update"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="workflow-update">Upgrade or reload without restoring the old key trap</h2></div><div class="body">
+<section class="card " style="--accent:var(--blue)" aria-labelledby="workflow-update"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="workflow-update">Reload configuration</h2></div><div class="body">
 <ol class="steps">
-<li>Follow <a href="../docs/SETUP.md#update-the-shared-config">the copy-based update instructions</a>; pulling Git alone does not update the active home-directory file.</li>
-<li>Keep private launch profiles. Remove enabled legacy config.leader or default-binding overrides; put extra terminal shortcuts in config.key_tables.wezterm.</li>
-<li>For the first upgrade, reload using the current old map. Afterwards toggle WEZ before Ctrl+Shift+r / Cmd+r.</li>
-<li>Expect APP after reload. Check one Escape in Neovim, F12 in Zellij, fullscreen, and the independent window toggle.</li>
-</ol><p class="note" style="margin-top:10px">Reloading settings does not restart running programs. See the <a href="../docs/INPUT.md#upgrade-from-the-escape-leader-configuration">migration checklist</a> and <a href="../docs/INPUT.md#verify-on-each-machine">platform verification</a>.</p>
+<li>After a Git update, <a href="../docs/SETUP.md#routine-updates">copy the shared config</a> to its installed location. Keep your private <code>wezterm.local.lua</code> beside it.</li>
+<li>Check the bottom badge. If it says APP, press <kbd>Ctrl+Shift+F12</kbd> to enter WEZ.</li>
+<li>Press <kbd>Ctrl+Shift+R</kbd> (macOS <kbd>Cmd+R</kbd>). The badge returns to APP and your programs keep running.</li>
+</ol><p class="note" style="margin-top:10px">For the first upgrade from the Escape leader, use the shortcut in the running config. See the <a href="../docs/INPUT.md#upgrade-from-the-escape-leader-configuration">migration checklist</a> and <a href="../docs/SETUP.md#troubleshooting">troubleshooting table</a>.</p>
 </div></section>
 </main>
 <footer><span>WezTerm 20240203-110809-5046fc22+ · local overrides may change bindings.</span><span><a href="../docs/INPUT.md">Input-routing guide</a> · <a href="../docs/SETUP.md">OS setup</a> · <a href="../README.md">Repository guide</a></span></footer>

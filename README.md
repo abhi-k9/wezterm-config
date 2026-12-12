@@ -6,7 +6,18 @@ Macchiato, a visible APP/WEZ input badge, and controls for outer tabs/panes when
 To install the config, follow the [setup guide](docs/SETUP.md). To change it
 and run it directly from a clone, start with the [developer quick start](#developer-quick-start).
 
-Open a focused HTML cheatsheet in a browser:
+## Reload configuration
+
+1. Check the badge on the bottom tab bar. If it says **APP**, press
+   **Ctrl+Shift+F12** to enter **WEZ**.
+2. Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The badge returns to **APP**.
+   Your tabs and running programs stay open.
+
+WezTerm watches the installed files for edits. After a Git update, copy the
+shared file to the active location first. See [routine updates](docs/SETUP.md#routine-updates)
+or [troubleshooting](docs/SETUP.md#troubleshooting).
+
+## Offline cheatsheets
 
 | Sheet | Use it for |
 | --- | --- |
@@ -33,7 +44,7 @@ captures mouse drags, hold Shift while dragging to make a WezTerm selection.
 Paste goes into the focused Zellij pane; enter Insert mode first when pasting
 into Neovim. Plain Ctrl+C and Ctrl+V remain application keys.
 
-In `.wezterm.lua`, the documented `app_shortcuts` options control these APP
+In `wezterm.local.lua`, the optional `app_shortcuts` argument controls these APP
 extensions: `enabled = false` disables both, while `copy = false` or
 `paste = false` disables just that APP shortcut. WEZ always keeps both. See
 [APP shortcut settings](docs/INPUT.md#configure-app-extensions) for the complete
@@ -110,8 +121,9 @@ if using `~/.wezterm.lua`, the local file belongs at `~/wezterm.local.lua`.
 If using a symlink, check the active `wezterm.config_dir` in WezTerm's debug
 overlay rather than assuming which directory contains the loaded config.
 
-The local file returns a function that receives the shared defaults. WezTerm
-uses the resulting launch menu and APP shortcut options when you reload.
+The local file returns a function that receives the shared defaults. For
+keyboard changes, the optional fourth argument gives you named access to the
+[mode toggle and command prefix](docs/INPUT.md#remap-the-toggle-or-prefix).
 
 ```lua
 return function(config, wezterm)
@@ -141,9 +153,7 @@ existing home-directory profile rather than overwriting it. See the
 
 A missing local file is allowed. Read errors, syntax errors, an incorrect return
 type, and runtime errors surface instead of silently loading different settings.
-After creating the file for the first time, toggle WEZ, then reload with
-`Ctrl+Shift+r` or `Cmd+r` on macOS. Reload returns APP. Existing files are
-registered for automatic reload on edits.
+[Reload the configuration](#reload-configuration) after creating the file for the first time.
 
 ## Daily use
 
@@ -184,7 +194,7 @@ The explicit path loads the public local example beside the checkout's Lua file.
 | --- | --- |
 | A shared default or shortcut | [.wezterm.lua](.wezterm.lua) defines appearance and launch defaults first. Find `wez_keys` for direct WEZ shortcuts or `commands` for keys pressed after the prefix. |
 | A machine-specific setting | [wezterm.local.lua](wezterm.local.lua) shows the override function. Edit the copy beside your installed config for personal settings. |
-| Expected behavior | [tests/test_config.py](tests/test_config.py) loads the shared config through WezTerm. Use `probe(local=...)` to exercise a private profile in a temporary directory. |
+| Expected behavior | [tests/test_config.py](tests/test_config.py) runs [tests/probe.lua](tests/probe.lua) in WezTerm. Use `probe(local=...)` for a temporary profile or `scenario='rename'` to exercise the palette callback. |
 | Shortcut documentation | Update the [input guide](docs/INPUT.md) and the relevant [offline cheatsheets](cheatsheets/README.md) when a binding changes. |
 
 For a first edit, change `config.font_size` in the checkout and open a separate
@@ -206,12 +216,15 @@ python3 -m unittest discover -s tests -v
 
 On Windows, use `py -3` or `python` for your Python 3 installation.
 If every test reports `skipped`, put `wezterm` on PATH or set `WEZTERM_BIN` to
-the full path of its executable and rerun. The tests exercise the real
-Lua/configuration APIs, the APP shortcut allowlist, mode transitions, OS branches,
-all APP clipboard switch combinations, optional overrides, legacy-override
-rejection, resolved binding precedence, badge cache invalidation, and error paths.
-Platform simulation validates configuration logic; test native shells, key
-events, and window effects on each OS as well.
+the full path of its executable and rerun. The [GitHub Actions workflow](.github/workflows/wezterm.yml)
+runs the suite on the minimum supported release for pull requests and pushes to `main`.
+
+Each successful probe checks that WezTerm actually resolved the shared key
+tables. The suite checks shortcut collisions after normalization, local
+overrides, clipboard switches, repeated palette openings, rename behavior,
+and badge cache eviction. It simulates OS branches and GUI events. Use the
+[manual checks](docs/INPUT.md#verify-on-each-machine) for native shortcuts and
+shells. See [configuration loading and input routing](docs/INPUT.md#how-configuration-and-input-routing-work).
 
 The badge polls the input mode every 200 ms, but caches its palette and formatted
 text per window. It reads the full effective config on a cache miss or config/

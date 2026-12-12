@@ -149,7 +149,7 @@ config.status_update_interval = 200 -- Milliseconds; poll mode, reuse cached bad
 -- These are ordinary Lua options, not WezTerm config fields. Edit true/false
 -- here, or accept a third argument in the installed local function and set
 -- app_shortcuts.enabled/copy/paste there. Existing two-argument profiles work.
-local app_shortcuts = {
+local app_shortcut_defaults = {
   -- Master switch: false leaves only fullscreen and the mode toggle in APP.
   -- WEZ keeps its clipboard shortcuts regardless of these three options.
   enabled = true,
@@ -198,11 +198,21 @@ wezterm.on('toggle-input-mode', function(window, pane)
   end
 end)
 
--- The public override example edits the toggle at config.keys[2]. Keep these
--- first two entries in this order until the local profile has run.
+-- Give private profiles references to the actual bindings. A profile can edit
+-- the key and modifiers by name, even if it also inserts other shortcuts.
+local bindings = {
+  toggle = key('F12', 'CTRL|SHIFT', act.EmitEvent 'toggle-input-mode'),
+  -- A literal space matches the mapped character across keyboard backends.
+  prefix = key(' ', 'CTRL|SHIFT', act.ActivateKeyTable {
+    -- one_shot consumes one command. Allow modifier presses for | and ?.
+    name = 'wezterm_commands', one_shot = true, until_unknown = false,
+    timeout_milliseconds = 2000, prevent_fallback = false,
+  }),
+}
+
 config.keys = {
   key('Enter', 'ALT', act.ToggleFullScreen),
-  key('F12', 'CTRL|SHIFT', act.EmitEvent 'toggle-input-mode'),
+  bindings.toggle,
 }
 -- APP clipboard entries are added after local overrides so their options apply.
 
@@ -210,14 +220,7 @@ config.keys = {
 -- absent: it reaches Zellij in both modes. Ordinary Escape is also unbound.
 -- Unmatched keys fall through to the application; WEZ is not a typing lock.
 local wez_keys = {
-  -- A literal space selects the mapped space character. The name 'Space'
-  -- resolves to a physical key in some builds/backends and can miss events.
-  key(' ', 'CTRL|SHIFT', act.ActivateKeyTable {
-    -- one_shot also ends on an unmatched non-modifier. Keep until_unknown
-    -- false so pressing Shift for | or ? does not cancel the command table.
-    name = 'wezterm_commands', one_shot = true, until_unknown = false,
-    timeout_milliseconds = 2000, prevent_fallback = false,
-  }),
+  bindings.prefix,
   key('F', 'CTRL|SHIFT', act.Search 'CurrentSelectionOrEmptyString'),
   key('P', 'CTRL|SHIFT', act.ActivateCommandPalette),
   key('R', 'CTRL|SHIFT', act.ReloadConfiguration),
@@ -237,10 +240,13 @@ local wez_keys = {
 }
 -- Direct number shortcuts start at 1. ActivateTab takes a zero-based index
 -- and treats -1 as the last tab. The macOS Cmd shortcuts use the same mapping.
-for index = 1, 9 do
-  table.insert(wez_keys, key('phys:' .. tostring(index), 'CTRL|SHIFT',
-    act.ActivateTab(index == 9 and -1 or index - 1)))
+local function add_tab_shortcuts(mods)
+  for index = 1, 9 do
+    local target = index == 9 and -1 or index - 1
+    table.insert(wez_keys, key('phys:' .. index, mods, act.ActivateTab(target)))
+  end
 end
+add_tab_shortcuts('CTRL|SHIFT')
 
 -- Clipboard shortcuts are always available in WEZ, even when disabled in APP.
 add_clipboard_bindings(wez_keys, true, true)
@@ -262,34 +268,37 @@ if is_macos then
   } do
     table.insert(wez_keys, binding)
   end
-  for index = 1, 9 do
-    table.insert(wez_keys, key('phys:' .. tostring(index), 'SUPER',
-      act.ActivateTab(index == 9 and -1 or index - 1)))
-  end
+  add_tab_shortcuts('SUPER')
 end
 
--- WezTerm records palette selections by their brief text in recent-commands.json.
--- Keep these labels stable so their usage history survives a config update.
-wezterm.on('augment-command-palette', function()
-  return {
-    { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
-    { brief = 'Switch workspace by name', action = act.ShowLauncherArgs { flags = 'FUZZY|WORKSPACES' } },
-    { brief = 'Open launch profile', action = open_launch_profile() },
-    { brief = 'Split pane to the left', action = act.SplitPane { direction = 'Left', command = { domain = 'CurrentPaneDomain' } } },
-    { brief = 'Split pane above', action = act.SplitPane { direction = 'Up', command = { domain = 'CurrentPaneDomain' } } },
-    {
-      brief = 'Rename tab',
-      action = act.PromptInputLine {
-        description = 'Enter a tab title (leave empty for the automatic title)',
-        action = wezterm.action_callback(function(window, pane, title)
-          -- Escape supplies nil. Submitting an empty title restores automatic naming.
-          if title ~= nil then
-            window:active_tab():set_title(title)
-          end
-        end),
-      },
+-- Each action_callback allocates a new event ID. Register it once at config
+-- load so an open prompt has a handler after reload, even before the palette
+-- opens again. Stable brief labels preserve WezTerm's palette history.
+local palette_entries = {
+  { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
+  { brief = 'Switch workspace by name', action = act.ShowLauncherArgs { flags = 'FUZZY|WORKSPACES' } },
+  { brief = 'Open launch profile', action = open_launch_profile() },
+  {
+    brief = 'Split pane to the left',
+    action = act.SplitPane { direction = 'Left', command = { domain = 'CurrentPaneDomain' } },
+  },
+  {
+    brief = 'Split pane above',
+    action = act.SplitPane { direction = 'Up', command = { domain = 'CurrentPaneDomain' } },
+  },
+  {
+    brief = 'Rename tab',
+    action = act.PromptInputLine {
+      description = 'Enter a tab title (empty restores automatic naming, Ctrl+C cancels)',
+      action = wezterm.action_callback(function(window, pane, title)
+        -- Cancellation supplies nil. An empty string resets the title.
+        if title ~= nil then window:active_tab():set_title(title) end
+      end),
     },
-  }
+  },
+}
+wezterm.on('augment-command-palette', function()
+  return palette_entries
 end)
 
 -- A one-shot command prefix exists only in WEZ mode. It returns to WEZ after
@@ -334,6 +343,23 @@ config.key_tables = { wezterm = wez_keys, wezterm_commands = commands }
 -- Bound the cache so closed windows cannot accumulate entries indefinitely.
 local badge_cache, badge_slots, next_badge_slot = {}, {}, 1
 local badge_cache_limit = 64
+local function format_badges(palette)
+  local tab = (palette.tab_bar or {}).active_tab or {}
+  local foreground = palette.foreground or '#cad3f5'
+  local background = palette.background or '#24273a'
+  local formatted = {}
+  for _, label in ipairs { ' APP ', ' WEZ ', ' WEZ · CMD ' } do
+    local is_wez = label ~= ' APP '
+    formatted[label] = wezterm.format {
+      { Background = { Color = is_wez and (tab.bg_color or foreground) or background } },
+      { Foreground = { Color = is_wez and (tab.fg_color or background) or foreground } },
+      { Attribute = { Intensity = 'Bold' } },
+      { Text = label },
+    }
+  end
+  return formatted
+end
+
 local function update_badge(window)
   local id = window:window_id()
   local state = badge_cache[id]
@@ -353,20 +379,7 @@ local function update_badge(window)
   -- input. Keep the badge WEZ there, instead of misleadingly showing APP.
   local mode = name == 'wezterm_commands' and ' WEZ · CMD ' or (name and ' WEZ ' or ' APP ')
   if not state.formatted then
-    local palette = window:effective_config().resolved_palette
-    local tab = (palette.tab_bar or {}).active_tab or {}
-    local foreground = palette.foreground or '#cad3f5'
-    local background = palette.background or '#24273a'
-    state.formatted = {}
-    for _, label in ipairs { ' APP ', ' WEZ ', ' WEZ · CMD ' } do
-      local is_wez = label ~= ' APP '
-      state.formatted[label] = wezterm.format {
-        { Background = { Color = is_wez and (tab.bg_color or foreground) or background } },
-        { Foreground = { Color = is_wez and (tab.fg_color or background) or foreground } },
-        { Attribute = { Intensity = 'Bold' } },
-        { Text = label },
-      }
-    end
+    state.formatted = format_badges(window:effective_config().resolved_palette)
   end
   state.text = state.formatted[mode]
   -- GUI calls can yield. Prefer a newer badge if a reload replaced this entry
@@ -392,10 +405,18 @@ end)
 -- The checkout includes a no-op example under this name. Home installations
 -- can use their own private copy or omit it entirely.
 -- The local file returns a function that edits config in place. Its optional
--- third argument is the APP shortcut options table. Older profiles ignore it.
+-- arguments let it customize APP options and the toggle/prefix bindings.
+-- Earlier profiles ignore the extra arguments.
 -- After creating the local file for the first time, enter WEZ with
 -- Ctrl+Shift+F12, then reload with Ctrl+Shift+r (Cmd+r on macOS). A new
 -- local file may not be watchable until this first manual reload.
+-- Preserve the defaults as the list of valid names, even if a profile deletes
+-- an option or adds a misspelling.
+local app_shortcuts = {}
+for name, default in pairs(app_shortcut_defaults) do
+  app_shortcuts[name] = default
+end
+
 local local_path = wezterm.config_dir .. '/wezterm.local.lua'
 wezterm.add_to_config_reload_watch_list(local_path)
 -- io.open supplies an OS error number. Only ENOENT (2) means the optional
@@ -407,7 +428,7 @@ if local_file then
   assert(chunk, load_error)
   local apply_local = chunk()
   assert(type(apply_local) == 'function', 'wezterm.local.lua must return function(config, wezterm)')
-  apply_local(config, wezterm, app_shortcuts)
+  apply_local(config, wezterm, app_shortcuts, bindings)
 elseif read_code ~= 2 then
   error('Cannot read wezterm.local.lua: ' .. tostring(read_error))
 end
@@ -427,12 +448,12 @@ assert(config.disable_default_key_bindings == true,
 -- Build the optional global entries only after the local file has set its
 -- preferences. Keep these options outside config: unknown WezTerm fields fail
 -- schema validation. Extra Lua function arguments do not break older profiles.
-for _, name in ipairs { 'enabled', 'copy', 'paste' } do
+for name in pairs(app_shortcut_defaults) do
   assert(type(app_shortcuts[name]) == 'boolean',
     'app_shortcuts.' .. name .. ' must be true or false')
 end
 for name in pairs(app_shortcuts) do
-  assert(name == 'enabled' or name == 'copy' or name == 'paste',
+  assert(app_shortcut_defaults[name] ~= nil,
     'Unknown app_shortcuts option: ' .. tostring(name))
 end
 if app_shortcuts.enabled then

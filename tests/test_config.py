@@ -1,12 +1,13 @@
 """Exercise the shared Lua config through WezTerm's headless show-keys command.
 
 Each probe runs in a fresh process with its own profile directory. Python
-checks the exported configuration. The embedded Lua also exercises GUI event
+checks the exported configuration. The Lua probe also exercises GUI event
 handlers using small stand-ins for windows and panes.
 """
 import itertools
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,200 +17,100 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WEZTERM = os.environ.get('WEZTERM_BIN') or shutil.which('wezterm')
+PLATFORMS = ('x86_64-unknown-linux-gnu', 'aarch64-apple-darwin', 'x86_64-pc-windows-msvc')
 
 
 @unittest.skipUnless(WEZTERM, 'Install WezTerm or set WEZTERM_BIN to its executable')
 class ConfigTests(unittest.TestCase):
     def probe(self, *, triple='x86_64-unknown-linux-gnu', local=None,
-              expected_error=None, read_failure=False, resolved=False):
-        """Load the config for a simulated platform and return its observed settings.
+              expected_error=None, scenario=''):
+        """Load the shared config and an optional private profile in WezTerm.
 
-        Pass Lua source as local to supply a profile, or omit it to test a
-        missing file. read_failure simulates an unreadable profile even on
-        hosts with different permission rules. expected_error checks the Lua
-        diagnostic. resolved also returns WezTerm's normalized key map.
+        A scenario exercises the corresponding GUI callbacks in probe.lua.
+        Each process owns its temporary directory, including the result file.
         """
         with tempfile.TemporaryDirectory(prefix='wezterm-config-test-') as directory:
             path = Path(directory)
             if local is not None:
                 (path / 'wezterm.local.lua').write_text(local, encoding='utf-8')
-            quote = lambda value: json.dumps(str(value), ensure_ascii=False)
-            script = '''
-local w = require 'wezterm'
--- Select the OS branch and the private profile directory independently of
--- the machine running Python. Keep WezTerm's own action and config builders.
-w.target_triple = TRIPLE
-w.config_dir = DIRECTORY
-local callbacks, watched = {}, {}
--- Capture registrations so the probe can deliver GUI events in a known order.
-w.on = function(name, callback) callbacks[name] = callback end
-w.add_to_config_reload_watch_list = function(value) watched[#watched + 1] = value end
-local original_open = io.open
-if READ_FAILURE then
-  io.open = function(name, mode)
-    if name == DIRECTORY .. '/wezterm.local.lua' then
-      return nil, 'permission denied', 13
-    end
-    return original_open(name, mode)
-  end
-end
-local ok, config = pcall(dofile, SOURCE)
-io.open = original_open
-local result
-if not ok then
-  result = { error = tostring(config) }
-else
-  local callback = assert(callbacks['update-status'], 'missing status callback')
-  local status, active_table
-  local config_reads, status_writes = 0, 0
-  -- Count palette lookups separately from writes to the tab bar. An idle
-  -- window must keep polling even when it can reuse the formatted colors.
-  local palette = { tab_bar = { active_tab = {
-    fg_color = '#181926', bg_color = '#c6a0f6',
-  } } }
-  local window = {
-    window_id = function() return 1 end,
-    active_key_table = function() return active_table end,
-    effective_config = function()
-      config_reads = config_reads + 1
-      return { resolved_palette = palette }
-    end,
-    set_left_status = function(_, value)
-      status_writes = status_writes + 1
-      status = value
-    end,
-  }
-  callback(window)
-  assert(status and status:find('APP'), 'APP badge missing on a fresh window')
-  for _ = 1, 500 do callback(window) end
-  assert(config_reads == 1, 'idle polls must reuse the effective palette')
-  -- This call is also WezTerm 20240203's status-poll heartbeat. Deduplicating
-  -- it in Lua stalls idle polling and can leave an expired prefix badge stuck.
-  assert(status_writes == 501, 'idle polls must preserve the status heartbeat')
-  active_table = 'wezterm'
-  callback(window)
-  assert(status:find('WEZ'), 'WEZ badge missing')
-  -- wezterm.format encodes #c6a0f6 as decimal RGB in the status string.
-  assert(status:find('198:160:246', 1, true), 'effective palette not used')
-  active_table = 'wezterm_commands'
-  callback(window)
-  assert(status:find('CMD'), 'pending command badge missing')
-  for _, name in ipairs { 'copy_mode', 'search_mode' } do
-    active_table = name
-    callback(window)
-    assert(status:find('WEZ') and not status:find('APP'), 'WezTerm UI must not show APP')
-  end
-  assert(config_reads == 1, 'mode changes must reuse the formatted palette')
-  palette = { foreground = '#f5a97f', background = '#24273a' }
-  assert(callbacks['window-config-reloaded'], 'missing cache invalidation callback')(window)
-  assert(config_reads == 2, 'config/override reload must refresh the palette')
-  assert(status:find('245:169:127', 1, true), 'theme without tab colors must use terminal palette')
-  active_table = nil
-  callback(window)
-  assert(status:find('APP') and not status:find('WEZ'), 'APP badge must replace WEZ')
-  local second_status
-  callback({window_id=function() return 2 end,
-            active_key_table=function() return 'wezterm' end,
-            effective_config=function()
-              return {resolved_palette={foreground='#a6da95', background='#181926'}}
-            end,
-            set_left_status=function(_, value) second_status=value end})
-  assert(second_status:find('WEZ') and second_status:find('166:218:149', 1, true),
-    'window palettes and modes must be independent')
-  callback(window)
-  assert(config_reads == 2 and status:find('APP'), 'another window must not invalidate this cache')
-  -- A config event can arrive while a previous GUI palette read is pending.
-  -- Simulate that interleaving: the older read must not repaint stale colors.
-  local race_window, race_status, reloaded
-  race_window = {
-    window_id=function() return 3 end,
-    active_key_table=function() return nil end,
-    effective_config=function()
-      local foreground = reloaded and '#00ff00' or '#ff0000'
-      if not reloaded then
-        reloaded = true
-        callbacks['window-config-reloaded'](race_window)
-      end
-      return {resolved_palette={foreground=foreground, background='#181926'}}
-    end,
-    set_left_status=function(_, value) race_status=value end,
-  }
-  callback(race_window)
-  assert(race_status:find('0:255:0', 1, true), 'stale palette read overwrote reloaded colors')
-  callback(race_window)
-  assert(race_status:find('0:255:0', 1, true), 'reloaded colors must remain cached')
-  local actions = {}
-  -- Record the requested actions. The probe controls active_table itself
-  -- because show-keys has no GUI window to apply the actions to.
-  window.perform_action = function(_, action) actions[#actions + 1] = action end
-  local toggle = assert(callbacks['toggle-input-mode'])
-  toggle(window, {})
-  active_table = 'wezterm'
-  toggle(window, {})
-  active_table = 'wezterm_commands'
-  toggle(window, {})
-  -- A second window has independent table state and enters WEZ, rather than
-  -- inheriting the first window's input mode through a global flag.
-  toggle({active_key_table=function() return nil end,
-          perform_action=window.perform_action}, {})
-  result = {
-    font_size = config.font_size,
-    default_prog = config.default_prog or false,
-    launch_menu = config.launch_menu,
-    palette_entries = callbacks['augment-command-palette'](),
-    mac_blur = config.macos_window_background_blur or false,
-    watched = watched,
-    leader = config.leader or false,
-    defaults_disabled = config.disable_default_key_bindings,
-    window_close_confirmation = config.window_close_confirmation,
-    close_exemptions = config.skip_close_confirmation_for_processes_named,
-    keys = config.keys,
-    key_tables = config.key_tables,
-    toggle_actions = actions,
-  }
-end
--- Use a separate file for test data. stdout belongs to show-keys and lets
--- Python check how WezTerm resolves bindings after it loads the config.
-local output = assert(io.open(RESULT, 'w'))
-output:write(w.json_encode(result))
-output:close()
-return ok and config or w.config_builder()
-'''
-            substitutions = {
-                'TRIPLE': quote(triple), 'DIRECTORY': quote(path),
-                'READ_FAILURE': 'true' if read_failure else 'false',
-                'SOURCE': quote(ROOT / '.wezterm.lua'), 'RESULT': quote(path / 'result.json'),
-            }
-            # Replace complete tokens in one pass: substituted paths are data,
-            # never reinterpreted as template tokens or shell commands.
-            import re
-            script = re.sub(r'\b(' + '|'.join(substitutions) + r')\b',
-                            lambda match: substitutions[match.group()], script)
-            wrapper = path / 'probe.lua'
-            wrapper.write_text(script, encoding='utf-8')
             completed = subprocess.run(
-                [WEZTERM, '--config-file', str(wrapper), 'show-keys', '--lua'],
-                text=True, capture_output=True, timeout=20,
+                [WEZTERM, '--config-file', str(ROOT / 'tests/probe.lua'), 'show-keys', '--lua'],
+                env=dict(os.environ, WEZTERM_TEST_DIR=directory, WEZTERM_TEST_TRIPLE=triple,
+                         WEZTERM_TEST_SCENARIO=scenario),
+                text=True, encoding='utf-8', capture_output=True, timeout=20,
             )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
+            if completed.returncode:
+                self.fail(f'WezTerm failed to resolve the config. {completed.stderr}')
             result_path = path / 'result.json'
-            # WezTerm can fall back to defaults after a config error and still
-            # exit zero. Require this run's assertions and result to complete.
             self.assertTrue(result_path.is_file(), completed.stderr)
             contents = result_path.read_text(encoding='utf-8')
             self.assertTrue(contents, completed.stderr)
             result = json.loads(contents)
-            if resolved:
-                result['resolved_lua'] = completed.stdout
             if expected_error:
                 self.assertIn(expected_error, result.get('error', ''))
-            else:
-                self.assertNotIn('error', result, result.get('error'))
+                return result
+
+            self.assertNotIn('error', result, result.get('error'))
+            # WezTerm validates nested edits after the Lua chunk returns. It
+            # can emit the default map and exit zero even with a valid JSON file.
+            tables = {}
+            current_table = None
+            for line in completed.stdout.splitlines():
+                header = re.fullmatch(r'(\w+)\s*=\s*\{', line.strip())
+                if header:
+                    current_table = header[1]
+                    tables[current_table] = []
+                elif current_table and line.lstrip().startswith('{ key = '):
+                    tables[current_table].append(line)
+            for name in ('keys', 'wezterm', 'wezterm_commands'):
+                if not tables.get(name):
+                    self.fail(f'WezTerm failed to resolve key table {name}. {completed.stderr}')
+            result['resolved'] = tables
             return result
 
+    def test_probe_rejects_fallback_after_invalid_nested_binding(self):
+        with self.assertRaisesRegex(AssertionError, 'WezTerm failed to resolve'):
+            self.probe(local='''return function(config, wezterm)
+              table.insert(config.keys, {
+                key = 'NoSuchKeyName', mods = 'CTRL', action = wezterm.action.Nop,
+              })
+            end''')
+
+    def test_shared_shortcuts_are_unique_after_normalization(self):
+        # WezTerm collapses equivalent chords into one row per key table.
+        # Check the shipped bindings before any intentional private overrides.
+        for triple in PLATFORMS:
+            result = self.probe(triple=triple)
+            for name, bindings in {'keys': result['keys'], **result['key_tables']}.items():
+                with self.subTest(triple=triple, table=name):
+                    self.assertEqual(len(result['resolved'][name]), len(bindings),
+                                     f'Duplicate or missing shortcut in {name}')
+
+    def test_direct_tab_numbers_on_all_platforms(self):
+        for triple in PLATFORMS:
+            result = self.probe(triple=triple)
+            wez = {(entry['key'], entry['mods']): entry['action']
+                   for entry in result['key_tables']['wezterm']}
+            modifiers = ['CTRL|SHIFT', 'SUPER'] if 'apple' in triple else ['CTRL|SHIFT']
+            for mods in modifiers:
+                with self.subTest(triple=triple, mods=mods):
+                    targets = [wez[(f'phys:{digit}', mods)]['ActivateTab']
+                               for digit in range(1, 10)]
+                    self.assertEqual(targets, [0, 1, 2, 3, 4, 5, 6, 7, -1])
+
+    def test_badge_cache_polling_reload_and_eviction(self):
+        self.probe(scenario='badges')
+
+    def test_rename_submission_cancellation_reset_and_callback_reuse(self):
+        first = self.probe(scenario='rename')
+        # A dialog opened before reload still sends the original event ID.
+        reloaded = self.probe(scenario='rename', local='''return function(config, wezterm)
+          wezterm.action_callback(function() end)
+        end''')
+        self.assertEqual(first['rename_event'], reloaded['rename_event'])
+
     def test_platform_branches_keep_native_default_shell(self):
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             with self.subTest(triple=triple):
                 result = self.probe(triple=triple)
                 self.assertIs(result['default_prog'], False)
@@ -242,10 +143,9 @@ return ok and config or w.config_builder()
         self.assertEqual(wez[('W', 'CTRL|SHIFT')], {'CloseCurrentTab': {'confirm': True}})
 
     def test_new_tab_shortcut_opens_the_launch_profile_picker(self):
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             with self.subTest(triple=triple):
-                result = self.probe(triple=triple)
+                result = self.probe(triple=triple, scenario='palette')
                 picker = next(entry['action'] for entry in result['palette_entries']
                               if entry['brief'] == 'Open launch profile')
                 self.assertEqual(set(picker['ShowLauncherArgs']['flags'].split('|')),
@@ -258,23 +158,27 @@ return ok and config or w.config_builder()
 
     def test_versioned_local_example_is_safe_on_every_platform(self):
         example = (ROOT / 'wezterm.local.lua').read_text(encoding='utf-8')
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             with self.subTest(triple=triple):
                 result = self.probe(triple=triple, local=example)
                 self.assertEqual(result['font_size'], 13)
                 self.assertIs(result['default_prog'], False)
                 self.assertEqual(len(result['launch_menu']), 2 if 'windows' in triple else 1)
 
-    def test_local_toggle_customization_keeps_one_global_event(self):
-        result = self.probe(local='''return function(config, wezterm)
-          config.keys[2].key = 'F11'
-          config.keys[2].mods = 'CTRL|ALT'
+    def test_named_bindings_survive_local_insertions(self):
+        result = self.probe(local='''return function(config, wezterm, options, bindings)
+          table.insert(config.keys, 1, {key='F1', action=wezterm.action.Nop})
+          table.insert(config.key_tables.wezterm, 1, {key='F2', action=wezterm.action.Nop})
+          bindings.toggle.key = 'F11'
+          bindings.toggle.mods = 'CTRL|ALT'
+          bindings.prefix.mods = 'CTRL|ALT'
         end''')
-        toggle = next(entry for entry in result['keys'] if entry['key'] == 'F11')
-        self.assertEqual(toggle['key'], 'F11')
-        self.assertEqual(toggle['action']['EmitEvent'], 'toggle-input-mode')
-        self.assertEqual(len(result['keys']), 4)
+        toggles = [entry for entry in result['keys']
+                   if entry['action'] == {'EmitEvent': 'toggle-input-mode'}]
+        self.assertEqual([(entry['key'], entry['mods']) for entry in toggles], [('F11', 'CTRL|ALT')])
+        prefix = next(entry for entry in result['key_tables']['wezterm'] if entry['key'] == ' ')
+        self.assertEqual(prefix['mods'], 'CTRL|ALT')
+        self.assertEqual(prefix['action']['ActivateKeyTable']['name'], 'wezterm_commands')
 
     def test_legacy_overrides_cannot_silently_break_app_mode(self):
         self.probe(local='''return function(config)
@@ -292,11 +196,10 @@ return ok and config or w.config_builder()
         ]:
             with self.subTest(expected=expected):
                 self.probe(local=local, expected_error=expected)
-        self.probe(read_failure=True, expected_error='permission denied')
+        self.probe(scenario='read_failure', expected_error='permission denied')
 
     def test_app_mode_defaults_reserve_only_toggle_fullscreen_and_clipboard(self):
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             with self.subTest(triple=triple):
                 result = self.probe(triple=triple)
                 self.assertTrue(result['defaults_disabled'])
@@ -320,8 +223,7 @@ return ok and config or w.config_builder()
     def test_app_clipboard_switches_preserve_wez_controls_and_application_keys(self):
         # Exercise all eight master/copy/paste combinations on each platform.
         # A switch may change the global map while WEZ retains both actions.
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             for enabled, copy, paste in itertools.product([False, True], repeat=3):
                 with self.subTest(triple=triple, enabled=enabled, copy=copy, paste=paste):
                     values = [str(value).lower() for value in (enabled, copy, paste)]
@@ -367,11 +269,10 @@ return ok and config or w.config_builder()
         end''', expected_error='Unknown app_shortcuts option: enabld')
 
     def test_explicit_local_shortcuts_override_generated_clipboard_defaults(self):
-        for triple in ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin',
-                       'x86_64-pc-windows-msvc']:
+        for triple in PLATFORMS:
             for key, mods in [('C', 'CTRL|SHIFT'), ('c', 'SHIFT|CTRL')]:
                 with self.subTest(triple=triple, key=key, mods=mods):
-                    result = self.probe(triple=triple, resolved=True, local='''
+                    result = self.probe(triple=triple, local='''
                       return function(config, wezterm)
                         table.insert(config.keys, {
                           key='%s', mods='%s', action=wezterm.action.Nop,
@@ -379,14 +280,14 @@ return ok and config or w.config_builder()
                       end''' % (key, mods))
                     # Inspect the real input map after WezTerm normalizes Shift
                     # and modifier order, rather than just the raw Lua list.
-                    global_map = result['resolved_lua'].split('key_tables', 1)[0]
-                    copy_rows = [line for line in global_map.splitlines()
+                    global_map = result['resolved']['keys']
+                    copy_rows = [line for line in global_map
                                  if "key = 'C'" in line and 'CTRL' in line]
-                    self.assertTrue(copy_rows, global_map)
-                    self.assertTrue(all('act.Nop' in line for line in copy_rows), copy_rows)
+                    self.assertEqual(len(copy_rows), 1, global_map)
+                    self.assertIn('act.Nop', copy_rows[0])
 
     def test_toggle_is_persistent_and_exits_overlays_on_return(self):
-        actions = self.probe()['toggle_actions']
+        actions = self.probe(scenario='toggle')['toggle_actions']
         enter = actions[0]['ActivateKeyTable']
         self.assertEqual(enter['name'], 'wezterm')
         self.assertFalse(enter['one_shot'])

@@ -10,10 +10,11 @@
 -- This function runs AFTER the shared settings. A missing installed local file
 -- is fine; syntax/runtime errors in a present file deliberately surface.
 -- The optional third argument controls the shared APP shortcut extensions.
+-- The fourth gives direct access to the mode toggle and command prefix.
 -- Edit the supplied tables in place. The shared config reads them after this
 -- function returns, when it fills an empty menu and installs APP shortcuts.
 -- Older private functions accepting only (config, wezterm) remain compatible.
-return function(config, wezterm, app_shortcuts)
+return function(config, wezterm, app_shortcuts, bindings)
   -- Appearance --------------------------------------------------------------
   -- Uncomment a setting in the installed copy to replace the shared value.
   -- Font size is in points; opacity 1.0 is opaque (no compositor required).
@@ -47,13 +48,13 @@ return function(config, wezterm, app_shortcuts)
   --     end),
   --   },
   -- })
-  -- At this point config.keys holds fullscreen first and the mode toggle
-  -- second. Edit the toggle's chord here to keep its existing event action.
-  -- config.keys[2].key = 'F11'
-  -- config.keys[2].mods = 'CTRL|SHIFT'
-  -- To change the WEZ-only command prefix, edit the first WEZ binding:
-  -- config.key_tables.wezterm[1].key = ' ' -- Literal space (mapped character).
-  -- config.key_tables.wezterm[1].mods = 'CTRL|ALT'
+  -- Edit these fields in place so the bindings keep their original actions.
+  -- Ctrl+Shift+F11 would toggle APP and WEZ in this window.
+  -- bindings.toggle.key = 'F11'
+  -- bindings.toggle.mods = 'CTRL|SHIFT'
+  -- Ctrl+Alt+Space would start a command in WEZ. Use a literal space.
+  -- bindings.prefix.key = ' '
+  -- bindings.prefix.mods = 'CTRL|ALT'
 
   -- Shells ------------------------------------------------------------------
   -- Leave default_prog unset to use WezTerm's platform default. If overriding
