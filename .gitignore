@@ -2,9 +2,13 @@
 # installed home-directory copy, outside this checkout. Other local variants
 # remain ignored; they are not automatically loaded by the shared config.
 /wezterm.local.*.lua
+/wezterm.local.lua.*
+/wezterm.local.lua~
+/.wezterm.lua.backup-*
+/.wezterm.lua.new-*
 
-# Local editor/OS artifacts.
+# Local editor, OS and Python artifacts.
 .DS_Store
 Thumbs.db
-*.swp
+*.sw[op]
 __pycache__/

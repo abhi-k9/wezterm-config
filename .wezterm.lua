@@ -6,13 +6,8 @@ local config = wezterm.config_builder()
 local is_windows = wezterm.target_triple:find('windows') ~= nil
 local is_macos = wezterm.target_triple:find('apple') ~= nil
 
--- Shared settings for Linux, Windows, and macOS.
--- Edit these values directly, or override them in wezterm.local.lua beside
--- the installed config. The repository's local file is a tracked public
--- example; keep private overrides in the installed copy outside this checkout.
--- The local function receives the shared defaults and key tables. Once it
--- returns, fill an empty launch menu and apply its APP clipboard preferences.
--- Reference: https://wezterm.org/config/files.html
+-- Keep personal settings in wezterm.local.lua beside the installed file.
+-- It runs after the shared defaults and before the menu and keys are finalized.
 
 -- Fonts --------------------------------------------------------------------
 -- JetBrains Mono is bundled with WezTerm. Emoji and Nerd Font symbols use
@@ -32,9 +27,7 @@ config.cell_width = 1.0 -- Multiplier: change carefully; wide cells affect align
 -- reads the selected scheme's tab colors instead of maintaining a second palette.
 config.color_scheme = 'Catppuccin Macchiato'
 config.window_background_opacity = 0.95 -- 0 = transparent, 1 = opaque.
--- Transparency needs compositor support. Text remains opaque; background blur
--- is a separate OS feature. Do not force a renderer (OpenGL/WebGpu) globally:
--- leaving front_end unset lets WezTerm use its default across different GPUs.
+-- Leave front_end unset so WezTerm chooses its renderer on each machine.
 
 -- Frame-rate ceilings, not a demand to redraw an idle terminal constantly.
 -- Increase to 120/144/240 on a high-refresh display if the extra work is useful.
@@ -66,15 +59,6 @@ config.window_padding = { left = 10, right = 10, top = 8, bottom = 8 } -- Pixels
 -- rows/columns changes instead. true tries to preserve the terminal grid.
 config.adjust_window_size_when_changing_font_size = false
 config.hide_mouse_cursor_when_typing = true
-
--- Optional colored frame. Units can be pixels, points, or fractions of a cell.
--- Uncomment if your platform/window manager supports client-side borders.
--- config.window_frame = {
---   border_left_width = '0.4cell', border_right_width = '0.4cell',
---   border_top_height = '0.15cell', border_bottom_height = '0.15cell',
---   border_left_color = '#b7bdf8', border_right_color = '#b7bdf8',
---   border_top_color = '#b7bdf8', border_bottom_color = '#b7bdf8',
--- }
 
 -- Tabs ---------------------------------------------------------------------
 config.enable_tab_bar = true
@@ -113,12 +97,8 @@ config.window_close_confirmation = 'AlwaysPrompt'
 config.skip_close_confirmation_for_processes_named = {}
 
 -- Shells and launch menu ---------------------------------------------------
--- Leave default_prog and default_cwd UNSET. WezTerm chooses its platform
--- default shell and new tabs/splits can inherit the active pane's directory.
--- This avoids requiring cmd.exe, PowerShell, bash, or zsh on every machine.
--- To choose a shell locally, set e.g. config.default_prog = { '/bin/zsh', '-l' }
--- in wezterm.local.lua. On Windows an example is { 'pwsh.exe', '-NoLogo' },
--- but PowerShell 7 must be installed before selecting that executable.
+-- Leave default_prog and default_cwd unset so WezTerm can use the native
+-- shell and inherit the active directory. The local example shows overrides.
 config.launch_menu = {}
 if is_windows then
   -- Windows-provided choices only. /d avoids cmd's registry AutoRun hooks;
@@ -271,9 +251,16 @@ if is_macos then
   add_tab_shortcuts('SUPER')
 end
 
--- Each action_callback allocates a new event ID. Register it once at config
--- load so an open prompt has a handler after reload, even before the palette
--- opens again. Stable brief labels preserve WezTerm's palette history.
+-- The prompt returns asynchronously. Target the pane that opened it, even
+-- if another tab has focus by then. A closed pane has no tab to rename.
+local function rename_tab(_, pane, title)
+  if title == nil then return end -- Cancel. An empty title restores automatic naming.
+  local tab = pane:tab()
+  if tab then tab:set_title(title) end
+end
+
+-- Allocate the callback once, before any private callbacks, so prompts can
+-- survive reloads. Stable brief labels preserve WezTerm's palette history.
 local palette_entries = {
   { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
   { brief = 'Switch workspace by name', action = act.ShowLauncherArgs { flags = 'FUZZY|WORKSPACES' } },
@@ -290,10 +277,7 @@ local palette_entries = {
     brief = 'Rename tab',
     action = act.PromptInputLine {
       description = 'Enter a tab title (empty restores automatic naming, Ctrl+C cancels)',
-      action = wezterm.action_callback(function(window, pane, title)
-        -- Cancellation supplies nil. An empty string resets the title.
-        if title ~= nil then window:active_tab():set_title(title) end
-      end),
+      action = wezterm.action_callback(rename_tab),
     },
   },
 }
@@ -360,7 +344,7 @@ local function format_badges(palette)
   return formatted
 end
 
-local function update_badge(window)
+local function update_badge(window, reload)
   local id = window:window_id()
   local state = badge_cache[id]
   if not state then
@@ -372,6 +356,10 @@ local function update_badge(window)
     badge_cache[id] = state
     badge_slots[next_badge_slot] = id
     next_badge_slot = next_badge_slot % badge_cache_limit + 1
+  elseif reload then
+    -- Replace this entry so a pending palette lookup cannot overwrite it.
+    state = {}
+    badge_cache[id] = state
   end
 
   local name = window:active_key_table()
@@ -390,48 +378,40 @@ local function update_badge(window)
   -- when text is unchanged. Keep it; WezTerm itself skips redundant redraws.
   window:set_left_status((current and current.text) or state.text)
 end
-wezterm.on('update-status', update_badge)
--- Includes per-window set_config_overrides changes as well as file reloads.
--- Refresh immediately even if the mode itself did not change.
+wezterm.on('update-status', function(window)
+  update_badge(window, false)
+end)
+-- Also fires when a window applies set_config_overrides.
 wezterm.on('window-config-reloaded', function(window)
-  local id = window:window_id()
-  if badge_cache[id] then badge_cache[id] = {} end
-  update_badge(window)
+  update_badge(window, true)
 end)
 
 -- Optional private overrides -----------------------------------------------
--- Fixed filename beside the loaded config, on all platforms. Explicit loadfile
--- avoids accidentally finding an unrelated Lua module on package.path.
--- The checkout includes a no-op example under this name. Home installations
--- can use their own private copy or omit it entirely.
--- The local file returns a function that edits config in place. Its optional
--- arguments let it customize APP options and the toggle/prefix bindings.
--- Earlier profiles ignore the extra arguments.
--- After creating the local file for the first time, enter WEZ with
--- Ctrl+Shift+F12, then reload with Ctrl+Shift+r (Cmd+r on macOS). A new
--- local file may not be watchable until this first manual reload.
--- Preserve the defaults as the list of valid names, even if a profile deletes
--- an option or adds a misspelling.
+-- Keep the option names for validation even if a profile deletes a field.
 local app_shortcuts = {}
 for name, default in pairs(app_shortcut_defaults) do
   app_shortcuts[name] = default
 end
 
-local local_path = wezterm.config_dir .. '/wezterm.local.lua'
-wezterm.add_to_config_reload_watch_list(local_path)
--- io.open supplies an OS error number. Only ENOENT (2) means the optional
--- profile is absent. Report read failures separately from Lua load errors.
-local local_file, read_error, read_code = io.open(local_path, 'r')
-if local_file then
-  local_file:close()
-  local chunk, load_error = loadfile(local_path)
-  assert(chunk, load_error)
+local function apply_local_profile(path)
+  wezterm.add_to_config_reload_watch_list(path)
+  -- Load source only from the active configuration directory. Lua's text
+  -- loader handles UTF-8 BOMs and reports syntax errors with the filename.
+  local chunk, load_error = loadfile(path, 't')
+  if not chunk then
+    -- loadfile omits errno. Only a missing profile (ENOENT) is optional.
+    local file, read_error, code = io.open(path, 'r')
+    if code == 2 then return end
+    if not file then error('Cannot read wezterm.local.lua: ' .. tostring(read_error)) end
+    file:close()
+    error(load_error, 0)
+  end
+
   local apply_local = chunk()
   assert(type(apply_local) == 'function', 'wezterm.local.lua must return function(config, wezterm)')
   apply_local(config, wezterm, app_shortcuts, bindings)
-elseif read_code ~= 2 then
-  error('Cannot read wezterm.local.lua: ' .. tostring(read_error))
 end
+apply_local_profile(wezterm.config_dir .. '/wezterm.local.lua')
 
 -- Give the picker a usable choice when neither the platform nor the local
 -- file supplies a profile. Omitted args use the domain's default program.
@@ -445,9 +425,7 @@ assert(config.leader == nil,
 assert(config.disable_default_key_bindings == true,
   'APP routing requires disable_default_key_bindings = true; add keys to the WEZ table')
 
--- Build the optional global entries only after the local file has set its
--- preferences. Keep these options outside config: unknown WezTerm fields fail
--- schema validation. Extra Lua function arguments do not break older profiles.
+-- Validate both missing options and misspellings before generating bindings.
 for name in pairs(app_shortcut_defaults) do
   assert(type(app_shortcuts[name]) == 'boolean',
     'app_shortcuts.' .. name .. ' must be true or false')

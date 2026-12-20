@@ -20,6 +20,42 @@ WEZTERM = os.environ.get('WEZTERM_BIN') or shutil.which('wezterm')
 PLATFORMS = ('x86_64-unknown-linux-gnu', 'aarch64-apple-darwin', 'x86_64-pc-windows-msvc')
 
 
+def resolved_tables(output):
+    """Group show-keys rows by table, regardless of the order of Lua fields."""
+    tables = {}
+    current = None
+    for line in output.splitlines():
+        row = line.strip()
+        header = re.fullmatch(r'(\w+)\s*=\s*\{', row)
+        if header:
+            current = []
+            tables[header[1]] = current
+        elif row == '},':
+            current = None
+        elif current is not None and row.startswith('{') and re.search(r'\bkey\s*=', row):
+            current.append(row)
+    return tables
+
+
+def wez_actions(result):
+    """Index configured WEZ actions by chord before WezTerm normalizes them."""
+    return {(entry['key'], entry['mods']): entry['action']
+            for entry in result['key_tables']['wezterm']}
+
+
+class KeymapOutputTests(unittest.TestCase):
+    def test_stable_and_nightly_field_orders(self):
+        rows = resolved_tables("""keys = {
+          { key = 'Enter', mods = 'ALT', action = act.ToggleFullScreen },
+          { mods = 'SHIFT|CTRL', key = 'F12', action = act.EmitEvent 'toggle-input-mode' },
+        },
+        wezterm_commands = {
+          { mods = 'NONE', key = 'Escape', action = act.SendKey{ key = 'Escape', mods = 'NONE' } },
+        },""")
+        self.assertEqual(len(rows['keys']), 2)
+        self.assertEqual(len(rows['wezterm_commands']), 1)
+
+
 @unittest.skipUnless(WEZTERM, 'Install WezTerm or set WEZTERM_BIN to its executable')
 class ConfigTests(unittest.TestCase):
     def probe(self, *, triple='x86_64-unknown-linux-gnu', local=None,
@@ -42,10 +78,12 @@ class ConfigTests(unittest.TestCase):
             if completed.returncode:
                 self.fail(f'WezTerm failed to resolve the config. {completed.stderr}')
             result_path = path / 'result.json'
-            self.assertTrue(result_path.is_file(), completed.stderr)
+            self.assertTrue(result_path.is_file(), 'Missing Lua probe result. ' + completed.stderr)
             contents = result_path.read_text(encoding='utf-8')
-            self.assertTrue(contents, completed.stderr)
+            self.assertTrue(contents, 'Empty Lua probe result. ' + completed.stderr)
             result = json.loads(contents)
+            if 'probe_error' in result:
+                self.fail(result['probe_error'])
             if expected_error:
                 self.assertIn(expected_error, result.get('error', ''))
                 return result
@@ -53,15 +91,7 @@ class ConfigTests(unittest.TestCase):
             self.assertNotIn('error', result, result.get('error'))
             # WezTerm validates nested edits after the Lua chunk returns. It
             # can emit the default map and exit zero even with a valid JSON file.
-            tables = {}
-            current_table = None
-            for line in completed.stdout.splitlines():
-                header = re.fullmatch(r'(\w+)\s*=\s*\{', line.strip())
-                if header:
-                    current_table = header[1]
-                    tables[current_table] = []
-                elif current_table and line.lstrip().startswith('{ key = '):
-                    tables[current_table].append(line)
+            tables = resolved_tables(completed.stdout)
             for name in ('keys', 'wezterm', 'wezterm_commands'):
                 if not tables.get(name):
                     self.fail(f'WezTerm failed to resolve key table {name}. {completed.stderr}')
@@ -89,8 +119,7 @@ class ConfigTests(unittest.TestCase):
     def test_direct_tab_numbers_on_all_platforms(self):
         for triple in PLATFORMS:
             result = self.probe(triple=triple)
-            wez = {(entry['key'], entry['mods']): entry['action']
-                   for entry in result['key_tables']['wezterm']}
+            wez = wez_actions(result)
             modifiers = ['CTRL|SHIFT', 'SUPER'] if 'apple' in triple else ['CTRL|SHIFT']
             for mods in modifiers:
                 with self.subTest(triple=triple, mods=mods):
@@ -138,8 +167,7 @@ class ConfigTests(unittest.TestCase):
         result = self.probe()
         self.assertEqual(result['window_close_confirmation'], 'AlwaysPrompt')
         self.assertEqual(len(result['close_exemptions']), 0)
-        wez = {(entry['key'], entry['mods']): entry['action']
-               for entry in result['key_tables']['wezterm']}
+        wez = wez_actions(result)
         self.assertEqual(wez[('W', 'CTRL|SHIFT')], {'CloseCurrentTab': {'confirm': True}})
 
     def test_new_tab_shortcut_opens_the_launch_profile_picker(self):
@@ -150,8 +178,7 @@ class ConfigTests(unittest.TestCase):
                               if entry['brief'] == 'Open launch profile')
                 self.assertEqual(set(picker['ShowLauncherArgs']['flags'].split('|')),
                                  {'FUZZY', 'LAUNCH_MENU_ITEMS'})
-                wez = {(entry['key'], entry['mods']): entry['action']
-                       for entry in result['key_tables']['wezterm']}
+                wez = wez_actions(result)
                 self.assertEqual(wez[('T', 'CTRL|SHIFT')], picker)
                 if 'apple' in triple:
                     self.assertEqual(wez[('t', 'SUPER')], picker)
@@ -198,6 +225,12 @@ class ConfigTests(unittest.TestCase):
                 self.probe(local=local, expected_error=expected)
         self.probe(scenario='read_failure', expected_error='permission denied')
 
+    def test_local_profile_accepts_utf8_bom_and_rejects_binary_chunks(self):
+        # Windows editors can add a BOM. The profile must still be Lua source.
+        result = self.probe(local='\ufeffreturn function(config) config.font_size = 17 end')
+        self.assertEqual(result['font_size'], 17)
+        self.probe(local='\x1bLua', expected_error='binary chunk')
+
     def test_app_mode_defaults_reserve_only_toggle_fullscreen_and_clipboard(self):
         for triple in PLATFORMS:
             with self.subTest(triple=triple):
@@ -212,8 +245,7 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(keys['F12']['action']['EmitEvent'], 'toggle-input-mode')
                 self.assertEqual(keys['C'], {
                     'key': 'C', 'mods': 'CTRL|SHIFT', 'action': {'CopyTo': 'Clipboard'}})
-                paste = next(entry for entry in result['keys'] if entry['key'] == 'V')
-                self.assertEqual(paste, {
+                self.assertEqual(keys['V'], {
                     'key': 'V', 'mods': 'CTRL|SHIFT', 'action': {'PasteFrom': 'Clipboard'}})
                 if 'apple' in triple:
                     self.assertEqual([entry for entry in result['keys'] if entry['mods'] == 'SUPER'], [
@@ -244,8 +276,7 @@ class ConfigTests(unittest.TestCase):
                         if 'apple' in triple:
                             expected.add(('v', 'SUPER'))
                     self.assertEqual(global_keys, expected)
-                    wez = {(entry['key'], entry['mods']): entry['action']
-                           for entry in result['key_tables']['wezterm']}
+                    wez = wez_actions(result)
                     self.assertEqual(wez[('C', 'CTRL|SHIFT')], {'CopyTo': 'Clipboard'})
                     self.assertEqual(wez[('V', 'CTRL|SHIFT')], {'PasteFrom': 'Clipboard'})
                     if 'apple' in triple:

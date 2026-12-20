@@ -21,8 +21,7 @@ are controlled by the settings below; disabling one in APP forwards that chord
 to the application instead. This does not disable mouse or OS menu actions.
 
 Plain `F12` is forwarded for Zellij's lock toggle. It does not change WezTerm's
-mode. Ordinary Escape is sent onward immediately; the old Escape leader and
-double-Escape workaround are gone. On laptops/compact keyboards, check Fn/Fn-lock:
+mode. One Escape reaches the application. On laptops/compact keyboards, check Fn/Fn-lock:
 the F12 position may send a media key instead. Hold Fn if needed; the WezTerm
 toggle then uses `Ctrl+Shift+Fn+F12`. The window manager or OS can reserve
 combinations before WezTerm receives them.
@@ -33,15 +32,7 @@ does not install or modify Zellij or Neovim.
 
 ## Configure APP extensions
 
-The `.wezterm.lua` input section contains these ordinary Lua options:
-
-```lua
-local app_shortcut_defaults = {
-  enabled = true, -- Master switch for all optional APP shortcuts.
-  copy = true,    -- Ctrl+Shift+C; also Cmd+C on macOS.
-  paste = true,   -- Ctrl+Shift+V; also Cmd+V on macOS.
-}
-```
+The `app_shortcuts` table has three boolean options, all enabled by default.
 
 - Set `enabled = false` for APP with only fullscreen and the mode toggle.
 - Keep `enabled = true` and set `copy = false` or `paste = false` to disable
@@ -177,7 +168,9 @@ Using a direct shortcut leaves that ranking unchanged. Once you type a query,
 results are ranked by how well they match. [WezTerm command palette](https://wezterm.org/config/lua/keyassignment/ActivateCommandPalette.html)
 
 For example, search for **Rename tab** and press Enter. Type a title and press
-Enter again to apply it. An empty title restores the automatic name.
+Enter again to apply it to the tab containing the original pane. If that
+pane closes first, the prompt has no target. An empty title restores the
+automatic name.
 **Ctrl+C cancels even after typing.** Escape cancels when the input is empty.
 Reopen the palette with an empty search to find **Rename tab** among your
 previously used commands.
@@ -219,6 +212,31 @@ requires a backup of that file.
 Keep the outer tab bar visible so the mode badge remains visible. `WEZ` means
 outer shortcuts are active even if the selected inner application is Neovim.
 
+## Editing a command line
+
+In APP, the shell edits the command at the prompt. In WezTerm copy mode,
+`w`, `b`, `e`, `0` and `$` navigate rendered output. Press `q` to return to the
+prompt. Switching APP and WEZ is independent of the shell's editing mode.
+
+| Prompt | Enable Vi editing in the current shell |
+| --- | --- |
+| Bash | `set -o vi` |
+| Zsh | `bindkey -v` |
+| Fish | `fish_vi_key_bindings` |
+| PowerShell with PSReadLine | `Set-PSReadLineOption -EditMode Vi` |
+
+For example, in Bash or Zsh with Vi editing enabled, type `echo red green blue`
+without pressing Enter. Press Escape, then `0ww` to reach **green** and `dw` to
+remove it. Use `u` to undo, `d0` to delete back to the beginning, `D` to
+delete to the end, or `i` to resume typing. Word boundaries vary by shell.
+
+In plain **Command Prompt**, Ctrl+Left/Right move by word, Ctrl+Home/End
+delete toward the start/end and Escape clears the line. The Windows
+**Command Prompt** launch profile uses `cmd.exe /d`, which skips registry
+AutoRun hooks. If you use Clink for Vi editing, put `set editing-mode vi`
+in its `.inputrc` and run `clink inject` in that prompt with Clink on PATH.
+[Clink setup](https://chrisant996.github.io/clink/clink.html#init-file)
+
 ## Scrolling: choose the history that contains the output
 
 For a shell/build pane **inside Zellij**, use its per-pane history:
@@ -229,8 +247,8 @@ For a shell/build pane **inside Zellij**, use its per-pane history:
 4. `Ctrl+c` scrolls to the bottom and returns Zellij to Normal. F12 can then
    return it to Locked for Neovim. Escape/Enter also leave Scroll mode.
 
-These Scroll-mode keys reflect Zellij 0.45.1's default map retained by the
-companion config. In Locked mode, `Ctrl+s` reaches the inner application instead.
+These keys assume Zellij's default keymap with the companion F12 binding.
+In Locked mode, `Ctrl+s` reaches the inner application.
 Neovim has its own buffer navigation; a full-screen editor is not a terminal log.
 
 For a shell **directly in WezTerm**, toggle WEZ and use Shift+PageUp/PageDown.
@@ -293,26 +311,13 @@ The optional scrollback shortcut in `wezterm.local.lua` requires typing
 `clear`. WezTerm's built-in **Clear scrollback** palette command still runs
 immediately. The palette API only supports adding entries.
 
-## Upgrade from the Escape-leader configuration
+## Custom shortcuts
 
-1. Pull the repository and copy its `.wezterm.lua` to the active home-directory
-   location using the [setup guide](SETUP.md#update-the-shared-config).
-2. Keep your private home-directory `wezterm.local.lua`. Launch-menu-only
-   profiles remain compatible. Remove any enabled legacy `config.leader` or
-   `config.disable_default_key_bindings = false` override; the shared config
-   rejects these because they defeat APP routing.
-3. Reload using the shortcut in your **currently running** config. With the old
-   map that is Ctrl+Shift+R/Cmd+R. With the new map, first toggle WEZ, then reload.
-   A reload returns the badge to APP and does not restart terminal applications.
-4. Replace the old Escape sequences with WEZ mode plus Ctrl+Shift+Space. One
-   Escape now reaches the application; no double-press is needed.
-
-The public local example shows how to add a WEZ-only binding, change the global
-toggle, or change the WEZ prefix. Put additional outer shortcuts in
-`config.key_tables.wezterm`. Adding bindings to `config.keys` adds exceptions in
-APP too. Defaults remain disabled; macOS Cmd+C/V follow the APP extension settings,
-and the other configured Cmd equivalents are WEZ-only. A local override must
-preserve these routing rules.
+Put extra WEZ shortcuts in `config.key_tables.wezterm`. Global `config.keys`
+entries also capture input in APP. A native `config.leader` intercepts its
+key before the mode tables, so the shared file rejects it and requires
+`disable_default_key_bindings = true`. Remove conflicting overrides from your
+installed local file if an upgrade reports either error.
 
 Direct shifted number/font shortcuts use physical number-row and +/- key
 positions, so Shift does not turn the matching key into punctuation. The

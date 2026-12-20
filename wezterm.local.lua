@@ -1,19 +1,8 @@
--- Public local-configuration example: the repository copy is TRACKED by Git.
--- Every override below is commented out, so loading this file changes nothing.
--- It is safe to load from the checkout on Linux, Windows, and macOS.
+-- Public example tracked by Git. Copy it beside the installed .wezterm.lua
+-- and uncomment settings there. See docs/SETUP.md for the paths on each OS.
 --
--- To customize one machine, copy this file beside your INSTALLED .wezterm.lua
--- (normally ~/wezterm.local.lua or %USERPROFILE%\wezterm.local.lua), then edit
--- that home-directory copy. Keep private paths/commands out of the repository
--- copy, including commented examples. See docs/SETUP.md for all OS commands.
---
--- This function runs AFTER the shared settings. A missing installed local file
--- is fine; syntax/runtime errors in a present file deliberately surface.
--- The optional third argument controls the shared APP shortcut extensions.
--- The fourth gives direct access to the mode toggle and command prefix.
--- Edit the supplied tables in place. The shared config reads them after this
--- function returns, when it fills an empty menu and installs APP shortcuts.
--- Older private functions accepting only (config, wezterm) remain compatible.
+-- Edit these tables in place. The shared config fills an empty menu and
+-- applies the APP clipboard settings after this function returns.
 return function(config, wezterm, app_shortcuts, bindings)
   -- Appearance --------------------------------------------------------------
   -- Uncomment a setting in the installed copy to replace the shared value.
@@ -30,13 +19,8 @@ return function(config, wezterm, app_shortcuts, bindings)
   -- app_shortcuts.paste = false -- Keep APP copy, but require WEZ for host paste.
   -- These switches also cover Cmd+c/v on macOS. WEZ always keeps copy/paste.
   -- Plain Ctrl+c/Ctrl+v keep their application behavior in both modes.
-  -- Add extra outer shortcuts to config.key_tables.wezterm (WEZ-only), not
-  -- config.keys (global).
-  -- Explicit config.keys entries win over generated APP clipboard defaults.
-  -- The APP switches control shared defaults, not your custom global bindings.
-  -- Option names are checked: use enabled, copy, and paste with true/false.
-  -- Do not reintroduce config.leader or enable default bindings: either would
-  -- intercept application keys in APP mode, and the shared config rejects it.
+  -- Put outer shortcuts in the WEZ table. A global config.keys entry also
+  -- applies in APP and takes precedence over generated clipboard bindings.
   -- table.insert(config.key_tables.wezterm, {
   --   key = 'K', mods = 'CTRL|SHIFT',
   --   action = wezterm.action.PromptInputLine {
@@ -71,18 +55,17 @@ return function(config, wezterm, app_shortcuts, bindings)
   -- Each launch_menu entry becomes a choice in the WEZ Ctrl+Shift+T picker
   -- (Cmd+T on macOS). The label is the searchable name. Each item in args
   -- is one argument, starting with the executable. Append to keep other entries.
-  -- Workstation tools: put initialization in a local wrapper script. Checking
-  -- for that script keeps its menu entry off machines where it is unavailable.
-  -- For dependent setup steps, the wrapper should stop/report on failure instead
-  -- of continuing through an incompletely initialized environment.
+  -- Pass a trusted script as a separate argument so paths containing spaces
+  -- and shell punctuation stay intact. Only offer it where it exists.
   -- if wezterm.target_triple:find('windows') then
-  --   local script = [[C:\path\to\local-init.cmd]] -- Replace ONLY in the installed copy.
+  --   local script = wezterm.home_dir .. '/local-init.ps1'
   --   local file = io.open(script, 'r')
   --   if file then
   --     file:close()
   --     table.insert(config.launch_menu, {
   --       label = 'Local tools',
-  --       args = { 'cmd.exe', '/d', '/k', 'call "' .. script .. '"' },
+  --       domain = { DomainName = 'local' },
+  --       args = { 'powershell.exe', '-NoLogo', '-NoExit', '-File', script },
   --     })
   --   end
   -- end

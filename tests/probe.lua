@@ -173,20 +173,22 @@ local function check_rename()
   local rename = assert(callbacks[event], 'missing rename handler')
   local titles = {}
   local tab = { set_title = function(_, title) table.insert(titles, title) end }
-  local window = { active_tab = function() return tab end }
-  rename(window, {}, 'Build logs')
-  rename(window, {}, nil)
-  rename(window, {}, '')
+  -- The prompt belongs to the pane that opened it. Focus can move or the
+  -- original tab can close before the asynchronous callback runs.
+  local pane = { tab = function() return tab end }
+  local window = { active_tab = function() error('renamed the focused tab') end }
+  rename(window, pane, 'Build logs')
+  rename(window, pane, nil)
+  rename(window, pane, '')
+  tab = nil
+  rename(window, pane, 'Already closed')
   assert(#titles == 2 and titles[1] == 'Build logs' and titles[2] == '',
     'rename should apply a title, ignore cancellation and accept an empty title')
   return event
 end
 
-local result
-if not ok then
-  result = { error = tostring(config) }
-else
-  result = {
+local function inspect_config()
+  local result = {
     font_size = config.font_size,
     default_prog = config.default_prog or false,
     launch_menu = config.launch_menu,
@@ -210,6 +212,17 @@ else
   elseif scenario and scenario ~= '' then
     error('Unknown probe scenario: ' .. scenario)
   end
+  return result
+end
+
+-- WezTerm may silently fall back to its defaults on a Lua assertion. Pass
+-- the actual callback failure to Python even when the CLI exits successfully.
+local result
+if ok then
+  local passed, observed = pcall(inspect_config)
+  result = passed and observed or { probe_error = tostring(observed) }
+else
+  result = { error = tostring(config) }
 end
 
 -- Use a separate file for test data. stdout belongs to show-keys and lets

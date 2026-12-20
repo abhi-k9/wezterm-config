@@ -1,10 +1,10 @@
 # WezTerm configuration
 
-A documented configuration for Linux, Windows, and macOS, with Catppuccin
-Macchiato, a visible APP/WEZ input badge, and controls for outer tabs/panes when needed.
+A portable WezTerm setup for Linux, Windows, and macOS. The bottom tab bar
+shows **APP** while you work in your shell, Zellij, or Neovim. Press
+**Ctrl+Shift+F12** to switch to **WEZ** for terminal controls.
 
-To install the config, follow the [setup guide](docs/SETUP.md). To change it
-and run it directly from a clone, start with the [developer quick start](#developer-quick-start).
+[Windows](docs/SETUP.md#windows-powershell) · [Linux](docs/SETUP.md#linux) · [macOS](docs/SETUP.md#macos) · [Developer quick start](#developer-quick-start)
 
 ## Reload configuration
 
@@ -25,31 +25,20 @@ or [troubleshooting](docs/SETUP.md#troubleshooting).
 | [Workflows](cheatsheets/wezterm-workflows.html) | Follow task recipes for layouts, projects, copying output, and finishing work. |
 | [Architecture](cheatsheets/wezterm-architecture.html) | Understand panes, tabs, windows, workspaces, domains, profiles, and process lifetime. |
 
-Each sheet has inline styling, works offline, adapts to smaller screens, and has
-a light print layout. Download the companion files together for local navigation.
-The [original cheatsheet URL](cheatsheets/wezterm-cheatsheet.html) is now an overview
-linking to these separate references.
+Open the [overview](cheatsheets/wezterm-cheatsheet.html) in a browser.
+Each sheet works offline and has a light print layout. Keep the sheets
+together to follow links between them.
 
 ## Input modes: WezTerm → Zellij → Neovim
 
-New windows start **APP**, forwarding ordinary application keys. **Alt+Enter**
-for fullscreen and **Ctrl+Shift+F12** to toggle APP ↔ WEZ are always available.
-By default **Ctrl+Shift+C/V** copy/paste the host clipboard in APP too
-(**Cmd+C/V** also work on macOS).
-Plain **F12** reaches Zellij for its lock toggle, and one **Escape** reaches the
-application. There is no Escape leader.
+New windows start in **APP**. Alt+Enter toggles fullscreen. Plain Escape
+and F12 reach the application. The [companion Zellij config](https://github.com/abhi-k9/zellij-config)
+uses F12 to lock or unlock its own shortcuts.
 
-Select rendered text in WezTerm, then copy directly in APP. If an inner app
-captures mouse drags, hold Shift while dragging to make a WezTerm selection.
-Paste goes into the focused Zellij pane; enter Insert mode first when pasting
-into Neovim. Plain Ctrl+C and Ctrl+V remain application keys.
-
-In `wezterm.local.lua`, the optional `app_shortcuts` argument controls these APP
-extensions: `enabled = false` disables both, while `copy = false` or
-`paste = false` disables just that APP shortcut. WEZ always keeps both. See
-[APP shortcut settings](docs/INPUT.md#configure-app-extensions) for the complete
-options block and per-machine overrides in the local file.
-Explicit local bindings take precedence over generated clipboard defaults.
+Use **Ctrl+Shift+C/V** (**Cmd+C/V** on macOS) to copy a WezTerm selection
+or paste into the focused pane. Hold Shift while dragging if an application
+captures the mouse. Plain Ctrl+C and Ctrl+V go to the application.
+[Configure APP clipboard shortcuts](docs/INPUT.md#configure-app-extensions)
 
 Press **Ctrl+Shift+F12** until the tab bar shows **WEZ** to use these shortcuts.
 For a prefix command, press **Ctrl+Shift+Space**, release it, then press the
@@ -65,114 +54,35 @@ letter within two seconds. Toggle back to APP when you finish.
 To add a choice to the picker, see [Add a launch profile](docs/SETUP.md#add-a-launch-profile).
 For command ordering and history troubleshooting, see [Command palette and history](docs/INPUT.md#command-palette-and-history).
 
-See [the input-routing guide](docs/INPUT.md) for the complete mode contract,
-clipboard, scrolling, closing, customization, and migration from the old leader.
-The Zellij F12 behavior assumes the companion configuration binds it; this repo
-does not install or change Zellij/Neovim.
-
 ## Setup
 
-Follow the [setup guide](docs/SETUP.md) for prerequisites, copy-and-paste commands,
-backups, private profiles, updates, and troubleshooting:
+The [setup guide](docs/SETUP.md) walks through backup, installation and
+updates. The shared file uses the platform shell, bundled JetBrains Mono
+and Catppuccin Macchiato. Zellij and Neovim are optional.
 
-- [Windows / PowerShell](docs/SETUP.md#windows-powershell)
-- [Linux](docs/SETUP.md#linux)
-- [macOS](docs/SETUP.md#macos)
+### Keep machine-specific profiles local
 
-The recommended layout keeps the clone in a subfolder and the active config in
-your home directory. Cloning alone does not make WezTerm load the checkout.
-
-| File | Windows | Linux / macOS |
-| --- | --- | --- |
-| Repository | `%USERPROFILE%\wezterm-config\` | `~/wezterm-config/` |
-| Active shared config | `%USERPROFILE%\.wezterm.lua` | `~/.wezterm.lua` |
-| Optional private profile | `%USERPROFILE%\wezterm.local.lua` | `~/wezterm.local.lua` |
-
-The private profile lives beside the active config. The repository includes a
-commented, generic [wezterm.local.lua](wezterm.local.lua); copy it to your home
-directory before adding private settings. An update copies only `.wezterm.lua`,
-leaving your home-directory `wezterm.local.lua` untouched. The guide also explains
-how to test the checkout before installation.
-
-## Customize shared settings
-
-The comments in [.wezterm.lua](.wezterm.lua) explain each setting, its units,
-tradeoffs, and useful alternatives. The main groups are:
-
-- Font family, point size, spacing, and optional ligatures.
-- Theme, transparency, inactive-pane dimming, and rendering frame-rate limits.
-- Window controls, padding, initial grid size, and font-resize behavior.
-- Tab-bar position, style, title width, and zero-based indices.
-- Cursor style, blink interval, scrollbar, scrollback, bell, and close behavior.
-- Native shells, platform-specific launch choices, input modes, and optional APP clipboard shortcuts.
-
-The shared config leaves `default_prog` unset, allowing WezTerm to choose its
-platform default shell. Windows-specific launch choices are created only on
-Windows. No optional shell, shell plugin, or external command is required for
-normal startup. JetBrains Mono and Nerd Font symbol fallback are bundled with
-WezTerm. Transparency and decorations depend on the OS/compositor; use opacity
-`1.0` if transparency is unavailable.
-
-## Keep machine-specific profiles local
-
-Copy the versioned [wezterm.local.lua](wezterm.local.lua) to
-`wezterm.local.lua` beside the configuration WezTerm actually loads. For example,
-if using `~/.wezterm.lua`, the local file belongs at `~/wezterm.local.lua`.
-If using a symlink, check the active `wezterm.config_dir` in WezTerm's debug
-overlay rather than assuming which directory contains the loaded config.
-
-The local file returns a function that receives the shared defaults. For
-keyboard changes, the optional fourth argument gives you named access to the
-[mode toggle and command prefix](docs/INPUT.md#remap-the-toggle-or-prefix).
+The repository's [wezterm.local.lua](wezterm.local.lua) is a tracked, public
+example. Edit a [private copy](docs/SETUP.md#optional-private-profile) beside
+the installed `.wezterm.lua`. For example, to increase the font size and
+turn off transparency on one machine, use the following function.
 
 ```lua
 return function(config, wezterm)
   config.font_size = 16
   config.window_background_opacity = 1.0
-  -- Add local launch_menu entries or default_prog here.
 end
 ```
 
-The repository copy is a public, no-op example: all overrides are commented out.
-Workstation-only tools belong in your installed copy. The example shows how to
-check the platform and the existence of a local initialization script before
-adding its launch-menu entry. Put a multi-step setup in that local wrapper;
-stop or report failures when later commands depend on earlier steps. The shared
-config then remains useful on machines where those tools do not exist.
-
-The checkout's `wezterm.local.lua` is tracked and is **not** protected by
-`.gitignore`. Keep its content generic; do not put private settings there.
-Other `wezterm.local.*.lua` variants remain ignored, but are not automatically
-loaded. Check `git status` before committing, including in any separate dotfiles
-repository that contains your home-directory copy.
-
-If you previously kept an ignored private `wezterm.local.lua` in the checkout,
-move it outside the checkout **before pulling this version**. Preserve an
-existing home-directory profile rather than overwriting it. See the
-[migration note](docs/SETUP.md#upgrading-from-the-ignored-local-file-layout).
-
-A missing local file is allowed. Read errors, syntax errors, an incorrect return
-type, and runtime errors surface instead of silently loading different settings.
-[Reload the configuration](#reload-configuration) after creating the file for the first time.
+The optional third and fourth arguments control [APP shortcuts](docs/INPUT.md#configure-app-extensions)
+and [toggle and prefix bindings](docs/INPUT.md#remap-the-toggle-or-prefix).
+[Reload](#reload-configuration) after creating the file.
 
 ## Daily use
 
-Use Zellij for its inner terminal panes/tabs/sessions, and Neovim for editing.
-In Zellij Normal, Ctrl+S enters its Scroll mode; Ctrl+B/Ctrl+F page, `u`/`d` move by
-half-pages, and Ctrl+C returns to live output and Normal. Unlock Zellij with F12
-first if it is Locked. These keys refer to the companion/default Zellij map.
-
-The right-edge WezTerm scrollbar covers the active outer pane, not the independent
-history of each inner Zellij pane. For a direct outer shell, toggle WEZ and use
-Shift+PageUp/PageDown or its copy mode. See [scrolling keys](cheatsheets/wezterm-keymap.html#scrolling)
-and [the history workflow](cheatsheets/wezterm-workflows.html#workflow-scroll).
-
-For closing, choose the right layer: Zellij Normal, Ctrl+P then `x` closes an inner
-pane; Ctrl+T then `x` closes an inner tab. WEZ prefix `x` closes an outer pane, and
-WEZ Ctrl+Shift+W/Cmd+W closes an outer tab. Native window close affects all outer
-tabs. An outer close disconnects its Zellij client. See the [closing keymap](cheatsheets/wezterm-keymap.html#closing),
-[workflow](cheatsheets/wezterm-workflows.html#workflow-close), and
-[architecture](cheatsheets/wezterm-architecture.html#lifetime).
+- For word movement and deletion at a prompt, use the [shell's line editor](docs/INPUT.md#editing-a-command-line).
+- For history, choose [WezTerm or Zellij scrolling](cheatsheets/wezterm-keymap.html#scrolling) according to which pane produced the output.
+- Before closing a tab or window, check [which processes it owns](cheatsheets/wezterm-architecture.html#lifetime) and [how to detach or close them](cheatsheets/wezterm-workflows.html#workflow-close).
 
 ## Developer quick start
 
@@ -215,7 +125,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 On Windows, use `py -3` or `python` for your Python 3 installation.
-If every test reports `skipped`, put `wezterm` on PATH or set `WEZTERM_BIN` to
+If the WezTerm checks report `skipped`, put `wezterm` on PATH or set `WEZTERM_BIN` to
 the full path of its executable and rerun. The [GitHub Actions workflow](.github/workflows/wezterm.yml)
 runs the suite on the minimum supported release for pull requests and pushes to `main`.
 
@@ -225,11 +135,3 @@ overrides, clipboard switches, repeated palette openings, rename behavior,
 and badge cache eviction. It simulates OS branches and GUI events. Use the
 [manual checks](docs/INPUT.md#verify-on-each-machine) for native shortcuts and
 shells. See [configuration loading and input routing](docs/INPUT.md#how-configuration-and-input-routing-work).
-
-The badge polls the input mode every 200 ms, but caches its palette and formatted
-text per window. It reads the full effective config on a cache miss or config/
-window-override reload. The status setter still runs each poll: WezTerm 20240203
-uses it to schedule the next poll and already avoids redraws for unchanged text.
-The cache is bounded so closed windows do not accumulate entries indefinitely. Rendering
-limits and scrollback remain conservative; opacity `1.0` can reduce compositing
-work on machines where transparency is costly.

@@ -3,13 +3,12 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="description" content="Shortcut lookup · APP routing, WEZ controls, and nested applications">
 <title>WezTerm — Keymap</title><style>
-    /* Each sheet carries its own CSS for offline use. Mirror shared style changes across the four HTML files. */
     :root {
-      /* Catppuccin Macchiato; overlay2 keeps small notes readable on dark surfaces. */
+      /* Inline Catppuccin Macchiato colors keep this page usable offline. */
       --bg:#24273a;--surface:#1e2030;--overlay:#363a4f;--muted:#a5adcb;
       --text:#cad3f5;--subtext:#b8c0e0;--lavender:#b7bdf8;--blue:#8aadf4;
       --sky:#91d7e3;--teal:#8bd5ca;--green:#a6da95;--yellow:#eed49f;
-      --peach:#f5a97f;--red:#ed8796;--mauve:#c6a0f6;--pink:#f5bde6;
+      --peach:#f5a97f;--red:#ed8796;--mauve:#c6a0f6;
     }
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
@@ -23,166 +22,145 @@
     .meta{max-width:440px;color:var(--muted);text-align:right;font-size:12px}
     .meta p{margin:3px 0}
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:start}
-    .card{min-width:0;background:var(--surface);border:1px solid var(--overlay);border-radius:8px;overflow:hidden}
+    .card{min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--overlay);border-radius:8px;overflow:hidden}
     .full{grid-column:1/-1}
     .wide{grid-column:span 2}
     .card-header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--overlay)}
     h2{font-size:11px;text-transform:uppercase;letter-spacing:.85px;margin:0;color:var(--subtext)}
     .dot{height:8px;width:8px;border-radius:50%;background:var(--accent,var(--lavender));flex:none}
-    .badge{margin-left:auto;font-size:10px;color:var(--muted);padding:1px 5px;border:1px solid var(--overlay);border-radius:4px;text-align:right}
     .body{padding:11px 13px}
     p{margin:0 0 9px}
     p:last-child{margin-bottom:0}
-    .note{color:var(--muted);font-size:12px}
-    .important{color:var(--yellow)}
-    .label{color:var(--teal);font-weight:600}
-    table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto}
+    .note{color:var(--muted);font-size:12px;margin-top:10px}
+    table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
     th,td{padding:6px 11px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
-    th{font-weight:500;width:1%;white-space:nowrap;color:var(--text)}
+    th{font-weight:500;width:24%;color:var(--text)}
+    .card:not(.full):not(.wide) th{width:46%}
     td{color:var(--subtext)}
     tr+tr>*{border-top:1px solid var(--overlay)}
-    .divider th{width:auto;white-space:normal;font-size:10px;color:var(--muted);
-      text-transform:uppercase;letter-spacing:.6px;background:var(--bg);padding-top:5px;padding-bottom:5px}
-    kbd,code,pre{font-family:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
-    kbd{display:inline-block;padding:1px 5px;font-size:11px;line-height:1.65;white-space:nowrap;
+    kbd,code{font-family:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
+    kbd{display:inline-block;max-width:100%;overflow-wrap:anywhere;padding:1px 5px;font-size:11px;line-height:1.65;
       border:1px solid var(--overlay);border-radius:4px;background:var(--bg);color:var(--text)}
-    .blue kbd{color:var(--blue)}.green kbd{color:var(--green)}.yellow kbd{color:var(--yellow)}
-    .mauve kbd{color:var(--mauve)}.peach kbd{color:var(--peach)}.teal kbd{color:var(--teal)}
-    .red kbd{color:var(--red)}
     code{font-size:.9em;color:var(--sky);overflow-wrap:anywhere}
-    pre{font-size:11.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;
-      background:var(--bg);padding:9px 11px;border-radius:5px;color:var(--text)}
-    pre code{font-size:inherit;color:inherit}
     a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
     a:hover{color:var(--sky)}a:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
-    ol,ul{padding-left:20px;margin:0}li+li{margin-top:6px}
-    .leader-layout{display:grid;grid-template-columns:1fr 1fr;gap:10px 25px}
-    .leader-layout strong{color:var(--lavender)}
-    .steps kbd{margin:0 1px}
-    .settings th{white-space:normal;width:35%}
-    .locations th{white-space:normal;width:26%}
     footer{display:flex;justify-content:space-between;gap:15px;margin-top:18px;padding-top:12px;
       border-top:1px solid var(--overlay);color:var(--muted);font-size:11px}
     /* Wide cards span both columns on tablets. The phone layout stacks all cards in reading order. */
     @media(max-width:1180px){
       .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}
-      th{white-space:normal}header{align-items:flex-start}.meta{max-width:330px}
+      header{align-items:flex-start}.meta{max-width:330px}
     }
     @media(max-width:700px){
       body{padding:18px 12px 28px}.grid{grid-template-columns:minmax(0,1fr);gap:12px}
       header,footer{display:block}.meta{max-width:none;text-align:left;margin-top:12px}
-      h1{font-size:23px}.leader-layout{grid-template-columns:minmax(0,1fr)}
-      th{width:38%;white-space:normal}th,td{padding:7px 10px}.badge{font-size:9px}
+      h1{font-size:23px}
+      th{width:46%}th,td{padding:7px 10px}
       footer>span{display:block;margin-top:6px}
-    }
-    /* Print with a light palette and keep each card together across page breaks where space permits. */
-    @media print{
-      :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
-        --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
-        --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b;--pink:#50316b}
-      @page{margin:10mm}
-      body{padding:0;font-size:10px}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wide,.full{grid-column:1/-1}
-      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:6px 9px}
-      h2{font-size:9px}.body{padding:8px 10px}table{font-size:10px}th,td{padding:4px 8px}
-      th{width:38%;white-space:normal}.full table{table-layout:fixed}.full table th{width:48%}
-      kbd{font-size:9px;background:#f5f5f5;color:#111!important;border-color:#aaa}
-      .note,.subtitle,.meta{font-size:9px}pre{font-size:9px;border:1px solid #ddd;padding:7px}
-      .dot{background:#777}footer{display:none}.important{color:#664400}
-      a{color:#111;text-decoration:none}p{margin-bottom:6px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
     nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 18px;font-size:12px}
     nav a[aria-current="page"]{color:var(--teal);font-weight:700}
-    .scope-table{table-layout:fixed}.scope-table th,.full .scope-table th{width:24%;white-space:normal}
-    .concepts th{width:28%;white-space:normal}
-    .tree{margin:0}.tree ul{list-style:none;padding-left:20px;border-left:1px solid var(--overlay)}
-    .tree li{padding:5px 0 5px 8px}.tree strong{color:var(--lavender)}
-    figcaption{margin-top:9px;color:var(--muted);font-size:12px}
     .intro{margin:0 0 18px;color:var(--subtext);max-width:100ch}
-    @media print{nav{display:none}.intro{font-size:10px;margin-bottom:10px}figcaption{font-size:9px}}
-
-.card:not(.full):not(.wide) .scope-table th{width:46%}
-@media(max-width:700px){.scope-table.routing-keys th{width:46%}}
+    /* Print with a light palette and keep each card together across page breaks where space permits. */
+    @media print{
+      :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
+        --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
+        --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b}
+      @page{margin:10mm}
+      body{padding:0;font-size:10px}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wide,.full{grid-column:1/-1}
+      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:6px 9px}
+      h2{font-size:9px}.body{padding:8px 10px}table{font-size:10px}th,td{padding:4px 8px}
+      .wide th{width:36%}
+      kbd{font-size:9px;background:#f5f5f5;color:#111!important;border-color:#aaa}
+      .note,.subtitle,.meta{font-size:9px}
+      .dot{background:#777}nav,footer{display:none}.intro{font-size:10px;margin-bottom:10px}
+      a{color:#111;text-decoration:none}p{margin-bottom:6px}
+    }
 </style>
 </head><body><div class="sheet">
-<header><div><h1>WezTerm — Keymap</h1><p class="subtitle">Shortcut lookup · APP routing, WEZ controls, and nested applications</p></div><div class="meta"><p>Linux · Windows · macOS</p><p>Catppuccin Macchiato · offline · printable</p><p>APP by default · WEZ controls on demand</p></div></header>
-<nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html">Overview</a> <a href="wezterm-keymap.html" aria-current="page">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html">Architecture</a></nav><p class="intro">Check the <strong>APP / WEZ</strong> badge first. Fullscreen and the mode toggle are always reserved. APP copy/paste extensions are enabled by default and configurable. Key tables, workflow steps, and architecture concepts have separate sheets.</p>
-<!-- README.md and docs/SETUP.md link to heading IDs such as #scrolling and #closing. Keep those IDs when editing shortcut tables. -->
+<header><div><h1>WezTerm — Keymap</h1><p class="subtitle">Shortcut lookup · APP routing, WEZ controls, and nested applications</p></div><div class="meta"><p>Linux · Windows · macOS</p>
+<p>Catppuccin Macchiato · offline · printable</p>
+<p>APP by default · WEZ controls on demand</p></div></header>
+<nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html">Overview</a> <a href="wezterm-keymap.html" aria-current="page">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html">Architecture</a></nav>
+<p class="intro">Check the <strong>APP / WEZ</strong> badge first. Fullscreen and the mode toggle are always reserved. APP copy/paste extensions are enabled by default and configurable.</p>
 <main class="grid">
 <section class="card full" style="--accent:var(--teal)" aria-labelledby="routing"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="routing">APP defaults — fullscreen, toggle, and clipboard</h2></div><div class="body">
-<table class="scope-table routing-keys" aria-label="Global key routing">
+<table aria-label="Global key routing">
 <tr><th scope="row"><kbd>Alt+Enter</kbd></th><td>Toggle WezTerm fullscreen in APP and WEZ.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+F12</kbd></th><td>Toggle the current GUI window between APP and WEZ.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+c</kbd></th><td>Copy the WezTerm selection to the host clipboard; macOS Cmd+c also works. APP extension, on by default.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+v</kbd></th><td>Paste the host clipboard into the focused terminal/Zellij pane; macOS Cmd+v also works. APP extension, on by default.</td></tr>
 <tr><th scope="row"><kbd>F12</kbd></th><td>Forwarded for Zellij’s Normal/Locked toggle; does not change WezTerm mode.</td></tr>
-<tr><th scope="row"><kbd>Esc</kbd></th><td>Sent onward immediately. No Escape leader or double-press workaround.</td></tr>
-</table><p class="note" style="margin-top:10px">Fullscreen and the toggle always work. <code>app_shortcuts.enabled</code> controls the shared APP extensions; <code>copy</code>/<code>paste</code> control them separately. Explicit local global bindings take precedence. WEZ always keeps both clipboard actions. Plain Ctrl+c/Ctrl+v remain application keys. See <a href="../docs/INPUT.md#configure-app-extensions">settings</a>. On laptops/compact keyboards, check Fn/Fn-lock so the F12 position sends F12; hold Fn if needed. OS shortcuts and native menu actions remain OS-controlled. Zellij’s F12 lock requires its own binding.</p>
+<tr><th scope="row"><kbd>Esc</kbd></th><td>Sent directly to the application.</td></tr>
+</table><p class="note">Fullscreen and the toggle always work. <code>app_shortcuts.enabled</code> controls the shared APP extensions; <code>copy</code>/<code>paste</code> control them separately. Explicit local global bindings take precedence. WEZ always keeps both clipboard actions. Plain Ctrl+c/Ctrl+v remain application keys. See <a href="../docs/INPUT.md#configure-app-extensions">settings</a>. On laptops/compact keyboards, check Fn/Fn-lock so the F12 position sends F12; hold Fn if needed. OS shortcuts and native menu actions remain OS-controlled. Zellij’s F12 lock requires its own binding.</p>
 </div></section>
-<section class="card " style="--accent:var(--blue)" aria-labelledby="wez-controls"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="wez-controls">WEZ only — search, view, and reload</h2></div><div class="body">
-<table class="scope-table" aria-label="WEZ direct controls">
+<section class="card" style="--accent:var(--blue)" aria-labelledby="wez-controls"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="wez-controls">WEZ only — search, view, and reload</h2></div><div class="body">
+<table aria-label="WEZ direct controls">
 <tr><th scope="row"><kbd>Ctrl+Shift+f</kbd></th><td>Outer-terminal search; macOS Cmd+f.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+p</kbd></th><td>Open the command palette (macOS Cmd+Shift+p). Leave the search empty to repeat a recent or frequently used command. Type to find <strong>Rename tab</strong> or <strong>Open launch profile</strong>. In the rename prompt, Ctrl+C cancels after typing. Submit an empty title to restore automatic naming. <a href="../docs/INPUT.md#command-palette-and-history">Palette history</a>.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></th><td>Font size increase / decrease / reset; macOS Cmd+= / - / 0.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+r</kbd></th><td>Reload configuration (macOS Cmd+r). If the badge says APP, first press <kbd>Ctrl+Shift+F12</kbd>. <a href="wezterm-workflows.html#workflow-update">Reload steps</a>.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+l</kbd></th><td>Debug overlay.</td></tr>
-</table><p class="note" style="margin-top:10px">These keyboard actions are not reserved in APP. WezTerm’s own copy/search/picker UI temporarily handles its UI keys; toggling APP closes copy/search.</p>
+</table><p class="note">These keyboard actions are not reserved in APP. WezTerm’s own copy/search/picker UI temporarily handles its UI keys; toggling APP closes copy/search.</p>
 </div></section>
-<section class="card " style="--accent:var(--green)" aria-labelledby="tabs"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="tabs">WEZ only — outer tabs and windows</h2></div><div class="body">
-<table class="scope-table" aria-label="Outer tab controls">
+<section class="card" style="--accent:var(--green)" aria-labelledby="tabs"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="tabs">WEZ only — outer tabs and windows</h2></div><div class="body">
+<table aria-label="Outer tab controls">
 <tr><th scope="row"><kbd>Ctrl+Shift+t</kbd></th><td>Choose a launch profile for a new outer tab (macOS Cmd+t). Escape cancels.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+n</kbd></th><td>New native window; macOS Cmd+n. The new window starts APP.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Shift+Tab</kbd></th><td>Next / previous outer tab.</td></tr>
-<tr><th scope="row"><kbd>Ctrl+Shift+1…8</kbd></th><td>Outer tabs 1–8; macOS Cmd+1…8.</td></tr>
+<tr><th scope="row"><kbd>Ctrl+Shift+1…8</kbd></th><td>Select the first eight outer tabs (displayed as 0–7). On macOS use Cmd+1…8.</td></tr>
 <tr><th scope="row"><kbd>Ctrl+Shift+9</kbd></th><td>Last outer tab; macOS Cmd+9.</td></tr>
-</table><p class="note" style="margin-top:10px">The tab bar displays zero-based indices. The prefix number commands below use those indices; direct numeric shortcuts retain the first-eight/last-tab convention. Direct number/font chords use physical number-row and +/- positions to handle Shift correctly. These are not Zellij tabs.</p>
+</table><p class="note">Prefix digits match the displayed indices. Direct number and font shortcuts use physical number-row and +/− positions.</p>
 </div></section>
 <section class="card wide" style="--accent:var(--mauve)" aria-labelledby="prefix"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="prefix">WEZ only — one-shot command prefix</h2></div><div class="body">
-<p>Press <kbd>Ctrl+Shift+Space</kbd>, release, then one key below. The badge shows <strong>WEZ · CMD</strong>. One action or a two-second timeout returns to WEZ.</p><table class="scope-table" aria-label="WEZ prefix command keys">
+<p>Press <kbd>Ctrl+Shift+Space</kbd>, release, then one key below. The badge shows <strong>WEZ · CMD</strong>. One action or a two-second timeout returns to WEZ.</p><table aria-label="WEZ prefix command keys">
 <tr><th scope="row"><kbd>c</kbd></th><td>Open a tab immediately with the default program in the active pane’s domain.</td></tr>
 <tr><th scope="row"><kbd>x</kbd></th><td>Close outer pane, requesting confirmation.</td></tr>
 <tr><th scope="row"><kbd>b</kbd> / <kbd>n</kbd></th><td>Previous / next outer tab.</td></tr>
 <tr><th scope="row"><kbd>0…9</kbd></th><td>Activate zero-based outer tab index.</td></tr>
-<tr><th scope="row"><kbd>Shift+|</kbd> / <kbd>-</kbd></th><td>Split side by side / above and below.</td></tr>
+<tr><th scope="row"><kbd>|</kbd> / <kbd>-</kbd></th><td>Split side by side / above and below. Use Shift to type the pipe symbol on a US keyboard.</td></tr>
 <tr><th scope="row"><kbd>h</kbd> / <kbd>j</kbd> / <kbd>k</kbd> / <kbd>l</kbd></th><td>Focus left / down / up / right.</td></tr>
 <tr><th scope="row"><kbd>←</kbd> / <kbd>↓</kbd> / <kbd>↑</kbd> / <kbd>→</kbd></th><td>Resize focused outer pane by five cells.</td></tr>
 <tr><th scope="row"><kbd>f</kbd> / <kbd>z</kbd></th><td>Pane picker / zoom toggle.</td></tr>
 <tr><th scope="row"><kbd>p</kbd> / <kbd>w</kbd></th><td>Launcher for profiles, tabs and workspaces (press / to filter) / workspace selector.</td></tr>
 <tr><th scope="row"><kbd>s</kbd> / <kbd>[</kbd></th><td>Outer search / copy mode.</td></tr>
-<tr><th scope="row"><kbd>r</kbd> / <kbd>Shift+?</kbd></th><td>Reload / command palette.</td></tr>
-</table><p class="note" style="margin-top:10px">This prefix is not bound in APP. An unknown key cancels the prefix and follows WEZ routing. Escape cancels it and sends one Escape onward. F12 also passes through a pending prefix.</p>
+<tr><th scope="row"><kbd>r</kbd> / <kbd>?</kbd></th><td>Reload / command palette.</td></tr>
+</table><p class="note">This prefix is not bound in APP. An unknown key cancels the prefix and follows WEZ routing. Escape cancels it and sends one Escape onward. F12 also passes through a pending prefix.</p>
 </div></section>
-<section class="card " style="--accent:var(--sky)" aria-labelledby="scrolling"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="scrolling">Scroll the correct layer</h2></div><div class="body">
-<table class="scope-table" aria-label="Scrolling by layer">
+<section class="card" style="--accent:var(--sky)" aria-labelledby="scrolling"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="scrolling">Scroll the correct layer</h2></div><div class="body">
+<table aria-label="Scrolling by layer">
 <tr><th scope="row">Zellij Normal</th><td><kbd>Ctrl+s</kbd> enters Scroll mode; unlock with F12 first when Locked.</td></tr>
 <tr><th scope="row">Zellij Scroll</th><td><kbd>Ctrl+b</kbd> / <kbd>Ctrl+f</kbd> or PageUp/PageDown: pages. <kbd>u</kbd> / <kbd>d</kbd>: half-pages.</td></tr>
 <tr><th scope="row">Zellij Scroll</th><td><kbd>Ctrl+c</kbd>: bottom and Normal; Escape/Enter: Normal.</td></tr>
 <tr><th scope="row">WEZ only</th><td><kbd>Shift+PageUp</kbd> / <kbd>Shift+PageDown</kbd>: outer history. Mac compact: Shift+Fn+↑ / ↓.</td></tr>
 <tr><th scope="row">WezTerm copy mode</th><td><kbd>Ctrl+b</kbd> / <kbd>Ctrl+f</kbd>: pages; <kbd>Ctrl+u</kbd> / <kbd>Ctrl+d</kbd>: half-pages; <kbd>g</kbd> / <kbd>Shift+g</kbd>: oldest/newest retained output.</td></tr>
-</table><p class="note" style="margin-top:10px">Zellij owns each inner pane’s history. The right-edge WezTerm bar represents the active outer pane. Full-screen editors have their own navigation. See the <a href="wezterm-workflows.html#workflow-scroll">scroll workflow</a>.</p>
+</table><p class="note">Zellij owns each inner pane’s history. The right-edge WezTerm bar represents the active outer pane. Full-screen editors have their own navigation. See the <a href="wezterm-workflows.html#workflow-scroll">scroll workflow</a>.</p>
 </div></section>
-<section class="card " style="--accent:var(--yellow)" aria-labelledby="copy-mode"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="copy-mode">WezTerm copy/search UI</h2></div><div class="body">
-<table class="scope-table" aria-label="Outer copy and search UI keys">
+<section class="card" style="--accent:var(--yellow)" aria-labelledby="copy-mode"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="copy-mode">WezTerm copy/search UI</h2></div><div class="body">
+<table aria-label="Outer copy and search UI keys">
 <tr><th scope="row">Enter copy mode</th><td>In WEZ: Ctrl+Shift+Space, then <kbd>[</kbd>.</td></tr>
 <tr><th scope="row"><kbd>h</kbd> / <kbd>j</kbd> / <kbd>k</kbd> / <kbd>l</kbd></th><td>Move the selection cursor; arrows also work.</td></tr>
+<tr><th scope="row"><kbd>w</kbd> / <kbd>b</kbd> / <kbd>e</kbd></th><td>Next word / previous word / word end.</td></tr>
+<tr><th scope="row"><kbd>0</kbd> / <kbd>^</kbd> / <kbd>$</kbd></th><td>Line start / first content / end of content.</td></tr>
 <tr><th scope="row"><kbd>v</kbd> / <kbd>Shift+v</kbd></th><td>Character / line selection; Ctrl+v selects a block.</td></tr>
 <tr><th scope="row"><kbd>y</kbd> / <kbd>q</kbd></th><td>Copy and close / close without copying.</td></tr>
 <tr><th scope="row">Search matches</th><td><kbd>Ctrl+n</kbd> / <kbd>Ctrl+p</kbd>: next/previous; Ctrl+r: matching mode.</td></tr>
 <tr><th scope="row">Return to APP</th><td><kbd>Ctrl+Shift+F12</kbd> closes this copy/search UI and clears outer command tables.</td></tr>
-</table><p class="note" style="margin-top:10px">For Neovim or an inner Zellij pane, prefer that layer’s selection/copy operation. Outer copy mode selects the rendered terminal, not an editor’s buffer.</p>
+</table><p class="note">Copy mode navigates rendered output. To change words in a command, use the <a href="../docs/INPUT.md#editing-a-command-line">shell’s line editor</a>.</p>
 </div></section>
-<section class="card " style="--accent:var(--peach)" aria-labelledby="zellij-keys"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="zellij-keys">Zellij and Neovim keep their own keys</h2></div><div class="body">
-<table class="scope-table" aria-label="Inner application routing">
+<section class="card" style="--accent:var(--peach)" aria-labelledby="zellij-keys"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="zellij-keys">Zellij and Neovim keep their own keys</h2></div><div class="body">
+<table aria-label="Inner application routing">
 <tr><th scope="row"><kbd>F12</kbd></th><td>Zellij Normal ↔ Locked in the companion config.</td></tr>
 <tr><th scope="row">Zellij Normal</th><td><kbd>Ctrl+p</kbd>: Pane; <kbd>Ctrl+t</kbd>: Tab; <kbd>Ctrl+s</kbd>: Scroll.</td></tr>
 <tr><th scope="row">Zellij Locked</th><td>Ordinary application shortcuts reach Neovim; F12 unlocks Zellij.</td></tr>
 <tr><th scope="row">Neovim editing</th><td><kbd>Esc</kbd> leaves insert mode normally; no double Escape.</td></tr>
-</table><p class="note" style="margin-top:10px">These Zellij entries reflect the companion config and retained v0.45.1 defaults. This repository does not configure those applications. Read the <a href="../docs/INPUT.md">full input-routing guide</a> for OS/encoding boundaries and clipboard setup.</p>
+</table><p class="note">These keys assume the companion Zellij configuration with the default keymap. Read the <a href="../docs/INPUT.md">full input-routing guide</a> for OS/encoding boundaries and clipboard setup.</p>
 </div></section>
 <section class="card full" style="--accent:var(--red)" aria-labelledby="closing"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="closing">Close the intended layer</h2></div><div class="body">
-<table class="scope-table" aria-label="Close actions by layer">
+<table aria-label="Close actions by layer">
 <tr><th scope="row">Neovim</th><td>Use its save/quit commands, such as <code>:wq</code> or <code>:q</code>.</td></tr>
 <tr><th scope="row">Inner Zellij pane</th><td>Zellij Normal: <kbd>Ctrl+p</kbd>, then <kbd>x</kbd>.</td></tr>
 <tr><th scope="row">Inner Zellij tab</th><td>Zellij Normal: <kbd>Ctrl+t</kbd>, then <kbd>x</kbd>.</td></tr>
@@ -190,7 +168,7 @@
 <tr><th scope="row">Outer WezTerm pane</th><td>WEZ: <kbd>Ctrl+Shift+Space</kbd>, then <kbd>x</kbd>.</td></tr>
 <tr><th scope="row">Outer WezTerm tab</th><td>WEZ: <kbd>Ctrl+Shift+W</kbd>; macOS <kbd>Cmd+W</kbd>.</td></tr>
 <tr><th scope="row">Native window</th><td>OS close button; Alt+F4 on Windows. This affects all outer tabs.</td></tr>
-</table><p class="note" style="margin-top:10px">Outer closes affect the entire Zellij client hosted there, not one inner pane. Save work and detach explicitly when preserving the Zellij session is intended. Live outer panes, tabs, and windows prompt even at an idle shell. Press N or Escape to cancel. See <a href="wezterm-architecture.html#lifetime">lifetime</a>.</p>
+</table><p class="note">Outer closes affect the entire Zellij client hosted there, not one inner pane. Save work and detach explicitly when preserving the Zellij session is intended. Live outer panes, tabs, and windows prompt even at an idle shell. Press N or Escape to cancel. See <a href="wezterm-architecture.html#lifetime">lifetime</a>.</p>
 </div></section>
 </main>
 <footer><span>WezTerm 20240203-110809-5046fc22+ · local overrides may change bindings.</span><span><a href="../docs/INPUT.md">Input-routing guide</a> · <a href="../docs/SETUP.md">OS setup</a> · <a href="../README.md">Repository guide</a></span></footer>

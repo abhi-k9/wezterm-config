@@ -3,13 +3,12 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="description" content="Choose a reference · APP/WEZ input routing and nested terminal work">
 <title>WezTerm — Cheatsheets</title><style>
-    /* Each sheet carries its own CSS for offline use. Mirror shared style changes across the four HTML files. */
     :root {
-      /* Catppuccin Macchiato; overlay2 keeps small notes readable on dark surfaces. */
+      /* Inline Catppuccin Macchiato colors keep this page usable offline. */
       --bg:#24273a;--surface:#1e2030;--overlay:#363a4f;--muted:#a5adcb;
       --text:#cad3f5;--subtext:#b8c0e0;--lavender:#b7bdf8;--blue:#8aadf4;
       --sky:#91d7e3;--teal:#8bd5ca;--green:#a6da95;--yellow:#eed49f;
-      --peach:#f5a97f;--red:#ed8796;--mauve:#c6a0f6;--pink:#f5bde6;
+      --peach:#f5a97f;--red:#ed8796;--mauve:#c6a0f6;
     }
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
@@ -23,104 +22,75 @@
     .meta{max-width:440px;color:var(--muted);text-align:right;font-size:12px}
     .meta p{margin:3px 0}
     .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:start}
-    .card{min-width:0;background:var(--surface);border:1px solid var(--overlay);border-radius:8px;overflow:hidden}
+    .card{min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--overlay);border-radius:8px;overflow:hidden}
     .full{grid-column:1/-1}
-    .wide{grid-column:span 2}
     .card-header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--overlay)}
     h2{font-size:11px;text-transform:uppercase;letter-spacing:.85px;margin:0;color:var(--subtext)}
     .dot{height:8px;width:8px;border-radius:50%;background:var(--accent,var(--lavender));flex:none}
-    .badge{margin-left:auto;font-size:10px;color:var(--muted);padding:1px 5px;border:1px solid var(--overlay);border-radius:4px;text-align:right}
     .body{padding:11px 13px}
     p{margin:0 0 9px}
     p:last-child{margin-bottom:0}
-    .note{color:var(--muted);font-size:12px}
-    .important{color:var(--yellow)}
-    .label{color:var(--teal);font-weight:600}
-    table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:auto}
-    th,td{padding:6px 11px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
-    th{font-weight:500;width:1%;white-space:nowrap;color:var(--text)}
-    td{color:var(--subtext)}
-    tr+tr>*{border-top:1px solid var(--overlay)}
-    .divider th{width:auto;white-space:normal;font-size:10px;color:var(--muted);
-      text-transform:uppercase;letter-spacing:.6px;background:var(--bg);padding-top:5px;padding-bottom:5px}
-    kbd,code,pre{font-family:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
-    kbd{display:inline-block;padding:1px 5px;font-size:11px;line-height:1.65;white-space:nowrap;
+    .note{color:var(--muted);font-size:12px;margin-top:10px}
+    kbd{font-family:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace}
+    kbd{display:inline-block;max-width:100%;overflow-wrap:anywhere;padding:1px 5px;font-size:11px;line-height:1.65;
       border:1px solid var(--overlay);border-radius:4px;background:var(--bg);color:var(--text)}
-    .blue kbd{color:var(--blue)}.green kbd{color:var(--green)}.yellow kbd{color:var(--yellow)}
-    .mauve kbd{color:var(--mauve)}.peach kbd{color:var(--peach)}.teal kbd{color:var(--teal)}
-    .red kbd{color:var(--red)}
-    code{font-size:.9em;color:var(--sky);overflow-wrap:anywhere}
-    pre{font-size:11.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;
-      background:var(--bg);padding:9px 11px;border-radius:5px;color:var(--text)}
-    pre code{font-size:inherit;color:inherit}
     a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
     a:hover{color:var(--sky)}a:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
-    ol,ul{padding-left:20px;margin:0}li+li{margin-top:6px}
-    .leader-layout{display:grid;grid-template-columns:1fr 1fr;gap:10px 25px}
-    .leader-layout strong{color:var(--lavender)}
-    .steps kbd{margin:0 1px}
-    .settings th{white-space:normal;width:35%}
-    .locations th{white-space:normal;width:26%}
     footer{display:flex;justify-content:space-between;gap:15px;margin-top:18px;padding-top:12px;
       border-top:1px solid var(--overlay);color:var(--muted);font-size:11px}
-    /* Wide cards span both columns on tablets. The phone layout stacks all cards in reading order. */
     @media(max-width:1180px){
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}
-      th{white-space:normal}header{align-items:flex-start}.meta{max-width:330px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      header{align-items:flex-start}.meta{max-width:330px}
     }
     @media(max-width:700px){
       body{padding:18px 12px 28px}.grid{grid-template-columns:minmax(0,1fr);gap:12px}
       header,footer{display:block}.meta{max-width:none;text-align:left;margin-top:12px}
-      h1{font-size:23px}.leader-layout{grid-template-columns:minmax(0,1fr)}
-      th{width:38%;white-space:normal}th,td{padding:7px 10px}.badge{font-size:9px}
+      h1{font-size:23px}
       footer>span{display:block;margin-top:6px}
-    }
-    /* Print with a light palette and keep each card together across page breaks where space permits. */
-    @media print{
-      :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
-        --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
-        --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b;--pink:#50316b}
-      @page{margin:10mm}
-      body{padding:0;font-size:10px}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wide,.full{grid-column:1/-1}
-      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:6px 9px}
-      h2{font-size:9px}.body{padding:8px 10px}table{font-size:10px}th,td{padding:4px 8px}
-      th{width:38%;white-space:normal}.full table{table-layout:fixed}.full table th{width:48%}
-      kbd{font-size:9px;background:#f5f5f5;color:#111!important;border-color:#aaa}
-      .note,.subtitle,.meta{font-size:9px}pre{font-size:9px;border:1px solid #ddd;padding:7px}
-      .dot{background:#777}footer{display:none}.important{color:#664400}
-      a{color:#111;text-decoration:none}p{margin-bottom:6px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
     nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 18px;font-size:12px}
     nav a[aria-current="page"]{color:var(--teal);font-weight:700}
-    .scope-table{table-layout:fixed}.scope-table th,.full .scope-table th{width:24%;white-space:normal}
-    .concepts th{width:28%;white-space:normal}
-    .tree{margin:0}.tree ul{list-style:none;padding-left:20px;border-left:1px solid var(--overlay)}
-    .tree li{padding:5px 0 5px 8px}.tree strong{color:var(--lavender)}
-    figcaption{margin-top:9px;color:var(--muted);font-size:12px}
     .intro{margin:0 0 18px;color:var(--subtext);max-width:100ch}
-    @media print{nav{display:none}.intro{font-size:10px;margin-bottom:10px}figcaption{font-size:9px}}
-
-.card:not(.full):not(.wide) .scope-table th{width:46%}
+    /* Print with a light palette and keep each card together across page breaks where space permits. */
+    @media print{
+      :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
+        --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
+        --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b}
+      @page{margin:10mm}
+      body{padding:0;font-size:10px}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:6px 9px}
+      h2{font-size:9px}.body{padding:8px 10px}
+      kbd{font-size:9px;background:#f5f5f5;color:#111!important;border-color:#aaa}
+      .note,.subtitle,.meta{font-size:9px}
+      .dot{background:#777}nav,footer{display:none}.intro{font-size:10px;margin-bottom:10px}
+      a{color:#111;text-decoration:none}p{margin-bottom:6px}
+    }
 </style>
 </head><body><div class="sheet">
-<header><div><h1>WezTerm — Cheatsheets</h1><p class="subtitle">Choose a reference · APP/WEZ input routing and nested terminal work</p></div><div class="meta"><p>Linux · Windows · macOS</p><p>Catppuccin Macchiato · offline · printable</p><p>APP by default · WEZ controls on demand</p></div></header>
-<nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html" aria-current="page">Overview</a> <a href="wezterm-keymap.html">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html">Architecture</a></nav><p class="intro">Start in APP for daily typing. To <a href="wezterm-workflows.html#workflow-update">reload configuration</a>, enter WEZ with <kbd>Ctrl+Shift+F12</kbd> and press <kbd>Ctrl+Shift+R</kbd> (macOS Cmd+R).</p>
-<!-- This filename is the original cheatsheet URL. Keep the overview links relative so readers can navigate from a local copy. -->
+<header><div><h1>WezTerm — Cheatsheets</h1><p class="subtitle">Choose a reference · APP/WEZ input routing and nested terminal work</p></div><div class="meta"><p>Linux · Windows · macOS</p>
+<p>Catppuccin Macchiato · offline · printable</p>
+<p>APP by default · WEZ controls on demand</p></div></header>
+<nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html" aria-current="page">Overview</a> <a href="wezterm-keymap.html">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html">Architecture</a></nav>
+<p class="intro">Start in APP for daily typing. To <a href="wezterm-workflows.html#workflow-update">reload configuration</a>, enter WEZ with <kbd>Ctrl+Shift+F12</kbd> and press <kbd>Ctrl+Shift+R</kbd> (macOS Cmd+R).</p>
 <main class="grid">
-<section class="card " style="--accent:var(--blue)" aria-labelledby="keymap"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="keymap">Keymap</h2></div><div class="body">
-<p>Look up fullscreen and toggle keys, optional APP copy/paste shortcuts (enabled by default), WEZ controls, prefix commands, and inner/outer close and scroll actions.</p><p><a href="wezterm-keymap.html">Open keymap →</a></p>
+<section class="card" style="--accent:var(--blue)" aria-labelledby="keymap"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="keymap">Keymap</h2></div><div class="body">
+<p>Look up fullscreen and toggle keys, optional APP copy/paste shortcuts (enabled by default), WEZ controls, prefix commands, and inner/outer close and scroll actions.</p>
+<p><a href="wezterm-keymap.html">Open keymap →</a></p>
 </div></section>
-<section class="card " style="--accent:var(--green)" aria-labelledby="workflows"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="workflows">Workflows</h2></div><div class="body">
-<p>Follow recipes for Zellij/Neovim editing, clipboard, scrolling, project grouping, private launch profiles, and safe upgrades.</p><p><a href="wezterm-workflows.html">Open workflows →</a></p>
+<section class="card" style="--accent:var(--green)" aria-labelledby="workflows"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="workflows">Workflows</h2></div><div class="body">
+<p>Follow recipes for Zellij and Neovim editing, clipboard, scrolling, project grouping, private launch profiles, and reloading.</p>
+<p><a href="wezterm-workflows.html">Open workflows →</a></p>
 </div></section>
-<section class="card " style="--accent:var(--mauve)" aria-labelledby="architecture"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="architecture">Architecture</h2></div><div class="body">
-<p>Understand OS → WezTerm → Zellij → Neovim routing, terminal nesting, independent modes, and process lifetime.</p><p><a href="wezterm-architecture.html">Open architecture →</a></p>
+<section class="card" style="--accent:var(--mauve)" aria-labelledby="architecture"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="architecture">Architecture</h2></div><div class="body">
+<p>Understand OS → WezTerm → Zellij → Neovim routing, terminal nesting, independent modes, and process lifetime.</p>
+<p><a href="wezterm-architecture.html">Open architecture →</a></p>
 </div></section>
-<section class="card full" style="--accent:var(--peach)" aria-labelledby="setup"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="setup">Install, migrate, and verify</h2></div><div class="body">
-<p><a href="../docs/SETUP.md">OS setup</a> has installation/update commands. <a href="../docs/INPUT.md">Input routing</a> documents the complete mode contract, migration from Escape leader, and a cross-platform checklist.</p><p class="note">Every sheet is standalone HTML with inline styling, works offline, and has a print layout. Keep companion files together for local navigation. Private profile contents are not included.</p>
+<section class="card full" style="--accent:var(--peach)" aria-labelledby="setup"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="setup">Install, update, and verify</h2></div><div class="body">
+<p><a href="../docs/SETUP.md">OS setup</a> has installation/update commands. <a href="../docs/INPUT.md">Input routing</a> covers shell editing, custom bindings, and platform checks.</p>
+<p class="note">Every sheet is standalone HTML with inline styling, works offline, and has a print layout. Keep companion files together for local navigation. Private profile contents are not included.</p>
 </div></section>
 </main>
 <footer><span>WezTerm 20240203-110809-5046fc22+ · local overrides may change bindings.</span><span><a href="../docs/INPUT.md">Input-routing guide</a> · <a href="../docs/SETUP.md">OS setup</a> · <a href="../README.md">Repository guide</a></span></footer>
