@@ -9,7 +9,7 @@
 | The appearance or private menu didn't change | [Find the active file](#find-the-active-file). |
 | Reload or new tab sends input to the shell | Switch from APP to WEZ with **Ctrl+Shift+F12**, then [retry](../../README.md#reload-configuration). |
 | The picker only shows **Default shell** | The final menu is empty. [Add a profile](PROFILE.md#add-a-launch-profile) or check its platform and executable conditions. |
-| The palette forgets commands | [Restore the history folder](../INPUT.md#restore-palette-history). |
+| The palette forgets commands | [Restore the history folder](../input/TABS.md#restore-palette-history). |
 | Escape leaves a rename prompt open | **Ctrl+C** cancels even with text in the prompt. **Enter** applies the title. |
 
 ## WezTerm command not found
@@ -55,7 +55,7 @@ Only the last command needs a graphical session. If validation failed
 **before installation**, the new copy hasn't replaced the installed file.
 Check the proposed shared file and any adjacent private profile. The
 [profile](PROFILE.md) must be readable Lua source and return a function.
-Look for syntax errors, runtime errors and [legacy key overrides](../INPUT.md#custom-shortcuts).
+Look for syntax errors, runtime errors and [legacy key overrides](../input/CUSTOMIZE.md#custom-shortcuts).
 
 To isolate a private profile problem, temporarily rename the home-directory
 `wezterm.local.lua` to an unused name outside Git. Retry the
@@ -90,10 +90,10 @@ then [reload](../../README.md#reload-configuration).
 - Transparency, blur and decorations depend on the OS and compositor.
   Try `config.window_background_opacity = 1.0` in your private profile.
 - Check the APP/WEZ badge and Zellij's Normal/Locked indicator separately.
-  F12 may require **Fn**. Check OS shortcuts and [remap the toggle](../INPUT.md#remap-the-toggle-or-prefix)
+  F12 may require **Fn**. Check OS shortcuts and [remap the toggle](../input/CUSTOMIZE.md#remap-the-toggle-or-prefix)
   if necessary.
 - If paste arrives as `^V`, check `app_shortcuts.enabled` and
   `app_shortcuts.paste`. Inspect `config.keys` and the
-  [WEZ table](../INPUT.md#custom-shortcuts) for conflicts, then check the
-  resolved bindings with `show-keys --lua`. See [clipboard behavior](../INPUT.md#clipboard)
-  and [platform checks](../INPUT.md#verify-on-each-machine).
+  [WEZ table](../input/CUSTOMIZE.md#custom-shortcuts) for conflicts, then check the
+  resolved bindings with `show-keys --lua`. See [clipboard behavior](../input/TERMINAL.md#clipboard)
+  and [platform checks](../DEVELOPMENT.md#verify-on-each-machine).

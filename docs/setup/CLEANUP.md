@@ -84,4 +84,4 @@ Trash or Recycle Bin. Leave them there until you've checked WezTerm again.
   to show hidden files.
 
 Leave other WezTerm configuration and data directories alone. They may
-contain unrelated profiles and [command palette history](../INPUT.md#restore-palette-history).
+contain unrelated profiles and [command palette history](../input/TABS.md#restore-palette-history).

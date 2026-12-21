@@ -20,7 +20,7 @@ before changing anything.
 
 ## 1. Check Git and WezTerm
 
-Use [Git](https://git-scm.com/downloads) and [WezTerm](https://wezterm.org/installation.html)
+Use [Git](https://git-scm.com/install/) and [WezTerm](https://wezterm.org/installation.html)
 `20240203-110809-5046fc22` or newer. The shared defaults use your platform
 shell, bundled JetBrains Mono and Catppuccin Macchiato. Zellij, Neovim and
 extra fonts are optional.

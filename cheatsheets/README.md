@@ -1,16 +1,24 @@
-# WezTerm cheatsheets
+# Offline cheatsheets
 
-Open the HTML files in a browser. Each uses Catppuccin Macchiato, works offline,
-and has a light print layout.
+[Home](../README.md) · [Read the shortcuts on GitHub](../docs/INPUT.md) · [Daily tasks](../docs/input/TABS.md)
 
-- [Keymap](wezterm-keymap.html): APP/WEZ routing, outer shortcuts, and inner/outer close and scroll actions.
-- [Workflows](wezterm-workflows.html): daily WezTerm → Zellij → Neovim task sequences.
-- [Architecture](wezterm-architecture.html): layers, independent modes, relationships, and lifetime.
+## Open the sheets
 
-The [input-routing guide](../docs/INPUT.md) documents the complete mode contract,
-local customization, shell editing, and platform verification.
-Its [APP extension settings](../docs/INPUT.md#configure-app-extensions) control
-copy/paste in APP; both are enabled by default and always available in WEZ.
+1. Use your existing checkout or choose **Code → Download ZIP** on the
+   repository home page and extract it. You can read the sheets without
+   installing WezTerm.
+2. Open `cheatsheets/wezterm-cheatsheet.html` in a browser. GitHub's file
+   view shows the HTML source.
+3. Choose a sheet, then use the topic links at the top to jump to a section.
+   Use the browser's Print command for a light layout or save as PDF.
 
-Start with the [overview](wezterm-cheatsheet.html) for reload instructions.
-Keep the files together so the companion navigation links work locally.
+| Sheet | Open locally for | Read on GitHub |
+| --- | --- | --- |
+| [Keymap](wezterm-keymap.html) | APP, WEZ and prefix keys by action | [Shortcut reference](../docs/INPUT.md) |
+| [Workflows](wezterm-workflows.html) | Short steps for editing, splits, search and sessions | [Terminal tasks](../docs/input/TERMINAL.md) and [tabs and workspaces](../docs/input/TABS.md) |
+| [Architecture](wezterm-architecture.html) | Which program handles each key, pane and session | [Input routing](../docs/INPUT.md#using-zellij-and-neovim) and [configuration loading](../docs/DEVELOPMENT.md#how-the-config-loads) |
+
+Keep the [overview](wezterm-cheatsheet.html) and three sheets together.
+Each file includes its own Catppuccin Macchiato styling. The overview's
+repository links also need the adjacent Markdown files. The sheets describe
+shared defaults. [Private shortcuts](../docs/input/CUSTOMIZE.md) can differ.

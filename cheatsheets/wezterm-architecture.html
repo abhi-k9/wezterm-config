@@ -1,8 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark light"><meta name="description" content="Concepts · nested layers, routing, terminal objects, and lifetime">
-<title>WezTerm — Architecture</title><style>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="How keyboard input, panes and running programs fit together">
+<title>WezTerm — Architecture</title>
+<style>
     :root {
       /* Inline Catppuccin Macchiato colors keep this page usable offline. */
       --bg:#24273a;--surface:#1e2030;--overlay:#363a4f;--muted:#a5adcb;
@@ -14,26 +18,26 @@
     html{scroll-behavior:smooth}
     body{margin:0;padding:26px 28px 40px;background:var(--bg);color:var(--text);
       font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-    .sheet{max-width:1700px;margin:auto}
+    .sheet{max-width:1480px;margin:auto}
     header{display:flex;justify-content:space-between;align-items:baseline;gap:20px;
       margin-bottom:18px;padding-bottom:15px;border-bottom:1px solid var(--overlay)}
     h1{margin:0;color:var(--lavender);font-size:24px;letter-spacing:-.6px}
     .subtitle{margin:4px 0 0;color:var(--muted);font-size:12px}
     .meta{max-width:440px;color:var(--muted);text-align:right;font-size:12px}
     .meta p{margin:3px 0}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:start}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:stretch}
     .card{min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--overlay);border-radius:8px;overflow:hidden}
     .full{grid-column:1/-1}
     .wide{grid-column:span 2}
     .card-header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--overlay)}
-    h2{font-size:11px;text-transform:uppercase;letter-spacing:.85px;margin:0;color:var(--subtext)}
+    h2{font-size:15px;letter-spacing:.05px;margin:0;color:var(--subtext)}
     .dot{height:8px;width:8px;border-radius:50%;background:var(--accent,var(--lavender));flex:none}
     .body{padding:11px 13px}
     p{margin:0 0 9px}
     p:last-child{margin-bottom:0}
     .note{color:var(--muted);font-size:12px;margin-top:10px}
     .label{color:var(--teal);font-weight:600}
-    table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+    table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
     th,td{padding:6px 11px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
     th{font-weight:500;width:24%;color:var(--text)}
     td{color:var(--subtext)}
@@ -59,85 +63,190 @@
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
-    nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 18px;font-size:12px}
+    nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 18px;font-size:14px}
+    nav.topics{font-size:13px;gap:6px 16px}
+    nav.topics a{color:var(--subtext)}
+    nav.topics a:hover{color:var(--sky)}
+    nav.topics strong{color:var(--muted)}
+    h2{scroll-margin-top:22px}
+    h2:target{color:var(--accent,var(--teal))}
+    .card:has(h2:target){border-color:var(--accent,var(--teal))}
+    .intro{line-height:1.65}
     nav a[aria-current="page"]{color:var(--teal);font-weight:700}
     .tree{margin:0}.tree ul{list-style:none;padding-left:20px;border-left:1px solid var(--overlay)}
     .tree li{padding:5px 0 5px 8px}.tree strong{color:var(--lavender)}
     figcaption{margin-top:9px;color:var(--muted);font-size:12px}
-    .intro{margin:0 0 18px;color:var(--subtext);max-width:100ch}
+    .intro{margin:0 0 18px;color:var(--subtext);max-width:108ch}
     /* Print with a light palette and keep each card together across page breaks where space permits. */
     @media print{
       :root{--bg:#fff;--surface:#fff;--overlay:#ccc;--muted:#555;--text:#111;--subtext:#222;
         --lavender:#333;--blue:#134a83;--sky:#134a83;--teal:#215c42;--green:#215c42;
         --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b}
       @page{margin:10mm}
-      body{padding:0;font-size:10px}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wide,.full{grid-column:1/-1}
-      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:6px 9px}
-      h2{font-size:9px}.body{padding:8px 10px}table{font-size:10px}th,td{padding:4px 8px}
+      body{padding:0;font-size:10.5px;line-height:1.32}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wide{grid-column:auto}.full{grid-column:1/-1}
+      .tree li{padding:3px 0 3px 5px}.tree ul{padding-left:12px}
+      .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:5px 8px}
+      h2{font-size:11px}.body{padding:7px 9px}table{font-size:10px}th,td{padding:3px 6px}
       .note,.subtitle,.meta,figcaption{font-size:9px}
-      .dot{background:#777}nav,footer{display:none}.intro{font-size:10px;margin-bottom:10px}
+      .dot{background:#777}nav,footer{display:none}.intro{font-size:10px;margin-bottom:10px;line-height:1.4}
       a{color:#111;text-decoration:none}p{margin-bottom:6px}
     }
 </style>
-</head><body><div class="sheet">
-<header><div><h1>WezTerm — Architecture</h1><p class="subtitle">Concepts · nested layers, routing, terminal objects, and lifetime</p></div><div class="meta"><p>Linux · Windows · macOS</p>
-<p>Catppuccin Macchiato · offline · printable</p>
-<p>APP by default · WEZ controls on demand</p></div></header>
-<nav aria-label="Cheatsheets"><a href="wezterm-cheatsheet.html">Overview</a> <a href="wezterm-keymap.html">Keymap</a> <a href="wezterm-workflows.html">Workflows</a> <a href="wezterm-architecture.html" aria-current="page">Architecture</a></nav>
-<p class="intro">Understand which layer owns a key, a pane, or a session. Use <a href="wezterm-keymap.html">keymap</a> for bindings and <a href="wezterm-workflows.html">workflows</a> for task sequences.</p>
+</head>
+<body id="top">
+<div class="sheet">
+<header>
+  <div><h1>WezTerm — Architecture</h1><p class="subtitle">How keyboard input, panes and running programs fit together</p></div>
+  <div class="meta">Linux · Windows · macOS<p>Offline · Printable</p></div>
+</header>
+<nav aria-label="Cheatsheets">
+  <a href="wezterm-cheatsheet.html">Overview</a>
+  <a href="wezterm-keymap.html">Keymap</a>
+  <a href="wezterm-workflows.html">Workflows</a>
+  <a href="wezterm-architecture.html" aria-current="page">Architecture</a>
+</nav>
+<p class="intro">A shell can run directly in WezTerm. These examples also show what changes when a WezTerm pane hosts a Zellij client and a Neovim editor.</p>
+<nav class="topics" aria-label="On this sheet">
+  <strong>On this sheet</strong>
+  <a href="#routing">Input</a>
+  <a href="#ownership">Roles</a>
+  <a href="#model">Nesting</a>
+  <a href="#modes">Modes</a>
+  <a href="#scrollback">History</a>
+  <a href="#clipboard">Clipboard</a>
+  <a href="#configuration">Workspaces</a>
+  <a href="#lifetime">Lifetime</a>
+  <a href="#confirmation">Prompts</a>
+</nav>
 <main class="grid">
-<section class="card wide" style="--accent:var(--lavender)" aria-labelledby="routing"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="routing">Input flows through the outer layers first</h2></div><div class="body">
-<figure class="tree"><strong>OS / window manager</strong><ul><li><strong>WezTerm</strong> — APP or WEZ per GUI window<ul><li><strong>Zellij</strong> — Normal, Locked, Scroll, and other inner modes<ul><li><strong>Neovim</strong> — editor modes and buffer/window mappings</li></ul></li></ul></li></ul><figcaption>A key handled upstream does not arrive downstream. Zellij Locked cannot undo a WezTerm interception; APP reserves fullscreen and the mode toggle, plus enabled clipboard extensions (copy/paste by default).</figcaption></figure>
-</div></section>
-<section class="card" style="--accent:var(--teal)" aria-labelledby="ownership"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="ownership">Give each layer a role</h2></div><div class="body">
-<p><span class="label">WezTerm:</span> native windows, fullscreen, fonts, and deliberate outer-terminal controls.</p>
-<p><span class="label">Zellij:</span> inner terminal panes/tabs, sessions, and their per-pane scrollback.</p>
-<p><span class="label">Neovim:</span> editing, buffer navigation, and editor splits/mappings.</p>
-<p class="note">The outer APP/WEZ badge and inner Zellij lock indicator describe independent state. Their toggles are different keys.</p>
-</div></section>
-<section class="card wide" style="--accent:var(--blue)" aria-labelledby="model"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="model">Displayed nesting and terminal objects</h2></div><div class="body">
-<figure class="tree"><strong>Native WezTerm window</strong><ul><li><strong>Outer WezTerm tab / pane</strong> — terminal hosting a Zellij client<ul><li><strong>Zellij session</strong><ul><li><strong>Inner Zellij tab</strong><ul><li><strong>Inner pane:</strong> Neovim and its editor splits</li><li><strong>Inner pane:</strong> shell/build/log viewer</li></ul></li></ul></li></ul></li></ul><figcaption>The Zellij server can outlive the client shown inside a WezTerm pane. WezTerm manages its own tabs and panes separately.</figcaption></figure>
-</div></section>
-<section class="card" style="--accent:var(--mauve)" aria-labelledby="modes"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="modes">Window-local mode state</h2></div><div class="body">
-<p>APP activates no outer control table; global fullscreen, toggle, and enabled clipboard extensions still apply. WEZ activates the explicit <code>wezterm</code> table; the two-second one-shot prefix temporarily activates <code>wezterm_commands</code>.</p>
-<p>Unknown keys fall through. Escape goes straight to the application. F12 is available to Zellij in both modes and during a pending prefix.</p>
-<p>New windows start APP. Changing tabs inside a window keeps that window’s mode; reload clears table state back to APP. No process detection or Zellij-lock synchronization is used.</p>
-<p>The badge checks the active key table every 200 ms and reuses the window’s colors until its configuration changes.</p>
-<p class="note">Keep the outer retro tab bar visible for the badge. WezTerm copy/search/picker UIs can temporarily own their UI keys; toggling APP closes copy/search.</p>
-</div></section>
-<section class="card full" style="--accent:var(--red)" aria-labelledby="lifetime"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="lifetime">Closing scope and persistence</h2></div><div class="body">
-<table aria-label="Lifetime by layer">
-<tr><th scope="row">Neovim quit</th><td>Ends an editor window/application scope; a parent shell can remain.</td></tr>
-<tr><th scope="row">Inner pane / tab</th><td>Zellij ends the selected inner terminal(s). Other inner panes/tabs are separate scopes.</td></tr>
-<tr><th scope="row">Zellij detach</th><td>Disconnects a client while the session/server can continue.</td></tr>
-<tr><th scope="row">Outer pane / tab</th><td>WezTerm closes that outer terminal scope and disconnects any Zellij clients it hosts. Last-pane/tab closes cascade to their parent objects.</td></tr>
-<tr><th scope="row">Native window</th><td>Closes all its outer tabs. Other windows are separate scopes.</td></tr>
-<tr><th scope="row">Application quit</th><td>Exits the GUI application; distinct from closing one window, particularly on macOS.</td></tr>
-</table><p class="note">Zellij session survival depends on its server and on_force_close setting; the companion shared config chooses detach. A separate WezTerm mux server or remote domain has its own lifetime. Workspace names and Lua files are not application checkpoints. See <a href="wezterm-workflows.html#workflow-close">the closing workflow</a>.</p>
-</div></section>
-<section class="card" style="--accent:var(--sky)" aria-labelledby="scrollback"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="scrollback">Three different views of history</h2></div><div class="body">
-<p><span class="label">Neovim</span> navigates buffers and editor views. <span class="label">Zellij</span> retains history for individual inner terminal panes. <span class="label">WezTerm</span> sees the rendered outer client stream.</p>
-<p>The right-edge WezTerm bar controls the active outer pane’s viewport. It cannot expose a specific inner Zellij pane’s independent history. Full-screen TUIs often use an alternate screen that does not contribute to normal outer scrollback.</p>
-<p>The shared outer history limit is 10,000 lines per pane. Discarded history cannot be recovered by scrolling, and history is not a durable log.</p>
-<p class="note">Use Zellij Scroll mode for inner build/shell output. Use WEZ paging/copy mode for direct outer-shell history. <a href="wezterm-workflows.html#workflow-scroll">Scrolling workflow</a>.</p>
-</div></section>
-<section class="card" style="--accent:var(--yellow)" aria-labelledby="clipboard"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="clipboard">Clipboard and key encoding are separate concerns</h2></div><div class="body">
-<p>APP forwards input using the normal terminal protocol; it does not forward raw USB events or promise every Ctrl/Shift combination is distinguishable. OS-reserved shortcuts can act before WezTerm.</p>
-<p>Clipboard writes from inner applications can use a configured provider/OSC52 path. Host copy/paste (Ctrl+Shift+c/v; also Cmd+c/v on macOS) works in APP by default and always in WEZ. Copy reads a WezTerm selection; paste sends text to the focused terminal. Plain Ctrl+c/Ctrl+v stay with the application. These operations use the host clipboard and rendered terminal, not a semantic editor-buffer selection.</p>
-<p class="note">This repo does not configure Neovim clipboard integration, change the keyboard protocol, or disable mouse/native window controls. See <a href="../docs/INPUT.md#clipboard">clipboard setup and limits</a>.</p>
-</div></section>
-<section class="card" style="--accent:var(--peach)" aria-labelledby="confirmation"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="confirmation">Confirmation, exit, and lock mean different things</h2></div><div class="body">
-<p>Closing a live outer pane, tab, or window prompts even at an idle shell. The shared config sets <code>window_close_confirmation</code> to <code>AlwaysPrompt</code> and leaves the process exemption list empty.</p>
-<p><code>CloseOnCleanExit</code> holds failed outer processes for inspection. A held pane need not have a live process. A mode called Locked changes key handling; it is not a save, detach, or process checkpoint.</p>
-<p class="note">WezTerm confirmation does not guard an inner Zellij close. Save editor data before closing any scope.</p>
-</div></section>
-<section class="card wide" style="--accent:var(--green)" aria-labelledby="configuration"><div class="card-header"><span class="dot" aria-hidden="true"></span><h2 id="configuration">Configuration, domains, and workspaces</h2></div><div class="body">
-<p>The tracked <code>.wezterm.lua</code> is copied to the active home-directory location. An optional adjacent <code>wezterm.local.lua</code> overrides the shared defaults; the repository version is a commented public no-op example. Its third argument controls APP clipboard shortcuts. The fourth provides <code>bindings.toggle</code> and <code>bindings.prefix</code> for remapping. Both arguments are optional. See the <a href="../docs/INPUT.md#how-configuration-and-input-routing-work">load order and routing diagram</a>.</p>
-<p>Private menu entries stay in the installed copy. A launch profile describes a command, not saved session state. Outer workspaces group WezTerm windows; Zellij sessions group their own inner work.</p>
-<p>A WezTerm execution domain chooses a local/optional remote backend. Prefix c and splits follow <code>CurrentPaneDomain</code>. Launch profiles can specify another domain. Domains and workspaces are independent of APP/WEZ and Zellij lock state.</p>
-<p class="note">Defaults are disabled and native leaders rejected to preserve APP routing. Add outer shortcuts to <code>config.key_tables.wezterm</code>; additions to global <code>config.keys</code> also capture keys in APP and take precedence over generated clipboard defaults. The <a href="../docs/INPUT.md#configure-app-extensions">APP extension switches</a> disable copy/paste separately or together without removing WEZ clipboard controls. <a href="../docs/SETUP.md">OS setup</a> · <a href="../docs/INPUT.md">full input contract</a>.</p>
-</div></section>
+<section class="card wide" style="--accent:var(--lavender)" aria-labelledby="routing">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="routing">Which program receives a key?</h2>
+  </div>
+  <div class="body">
+    <figure class="tree">
+      <strong>Operating system or window manager</strong>
+      <ul><li><strong>WezTerm</strong> handles shortcuts for the current window.
+        <ul><li><strong>Zellij</strong> handles commands for its current mode.
+          <ul><li><strong>Neovim</strong> handles editor mappings.</li></ul>
+        </li></ul>
+      </li></ul>
+      <figcaption>Each layer sees only keys passed on by the previous one. A system shortcut can act before WezTerm sees it.</figcaption>
+    </figure>
+  </div>
+</section>
+<section class="card" style="--accent:var(--teal)" aria-labelledby="ownership">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="ownership">Where should I split?</h2>
+  </div>
+  <div class="body">
+    <p><strong>WezTerm</strong> opens separate terminals, including panes that can host different sessions.</p>
+    <p><strong>Zellij</strong> keeps shells, logs and editors together in a session you can detach.</p>
+    <p><strong>Neovim</strong> splits the editor view to work on buffers.</p>
+    <p class="note"><a href="wezterm-workflows.html#workflow-split">Put a shell next to an editor</a>.</p>
+  </div>
+</section>
+<section class="card wide" style="--accent:var(--blue)" aria-labelledby="model">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="model">One window with two inner panes</h2>
+  </div>
+  <div class="body">
+    <figure class="tree">
+      <strong>WezTerm window</strong>
+      <ul><li><strong>WezTerm tab</strong>
+        <ul><li><strong>Outer pane</strong> running a Zellij client
+          <ul><li><strong>Zellij session and tab</strong>
+            <ul><li>Inner pane running Neovim with editor splits</li>
+            <li>Inner pane running a build or log viewer</li></ul>
+          </li></ul>
+        </li></ul>
+      </li></ul>
+      <figcaption>The Zellij server can keep both inner panes alive after this client detaches.</figcaption>
+    </figure>
+  </div>
+</section>
+<section class="card" style="--accent:var(--mauve)" aria-labelledby="modes">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="modes">Two independent switches</h2>
+  </div>
+  <div class="body">
+    <p><strong>Ctrl+Shift+F12</strong> changes the WezTerm window. All its tabs share the mode. New windows and reloads start in APP.</p>
+    <p><strong>F12</strong> locks or unlocks Zellij with the companion config. Neither toggle changes the other program’s state.</p>
+    <p>APP reserves the toggle, fullscreen and enabled clipboard shortcuts. WEZ adds terminal controls. Pickers, search and copy mode handle their own keys.</p>
+    <p class="note"><a href="wezterm-keymap.html#prefix">WEZ · CMD</a> means a prefix command is pending.</p>
+  </div>
+</section>
+<section class="card" style="--accent:var(--sky)" aria-labelledby="scrollback">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="scrollback">Where is my scrollback?</h2>
+  </div>
+  <div class="body">
+    <p>The right scrollbar shows the active WezTerm pane’s history, up to 10,000 lines by default. Full-screen applications may use an alternate screen.</p>
+    <p>Zellij keeps history for each inner pane. Neovim has its own buffers. Save important output to a file before history expires.</p>
+    <p class="note"><a href="wezterm-workflows.html#workflow-scroll">Find earlier output</a>.</p>
+  </div>
+</section>
+<section class="card" style="--accent:var(--yellow)" aria-labelledby="clipboard">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="clipboard">What gets copied?</h2>
+  </div>
+  <div class="body">
+    <p>A WezTerm selection captures rendered text, including any selected pane borders. An editor selection follows buffer contents.</p>
+    <p>Inner applications may use a clipboard provider or OSC 52 to write to the host. Test with harmless text through SSH or WSL.</p>
+    <p class="note">Terminal encoding can make Ctrl+V and Ctrl+Shift+V indistinguishable when forwarded. <a href="wezterm-workflows.html#workflow-copy">Host clipboard steps</a>.</p>
+  </div>
+</section>
+<section class="card" style="--accent:var(--green)" aria-labelledby="configuration">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="configuration">Profiles, domains and workspaces</h2>
+  </div>
+  <div class="body">
+    <p>A <strong>profile</strong> describes what to launch. Keep private commands in the installed <code>wezterm.local.lua</code>.</p>
+    <p>A <strong>domain</strong> determines where programs run. Prefix c and splits use the active pane’s domain. A profile can specify another.</p>
+    <p>A <strong>workspace</strong> groups windows. Naming it does not save running programs.</p>
+    <p class="note"><a href="wezterm-workflows.html#workflow-projects">Group windows by project</a>.</p>
+  </div>
+</section>
+<section class="card wide" style="--accent:var(--red)" aria-labelledby="lifetime">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="lifetime">What stays running?</h2>
+  </div>
+  <div class="body">
+    <table aria-label="What happens on close">
+      <tr><th scope="row">Quit Neovim</th><td>A parent shell can remain after quitting the editor.</td></tr>
+      <tr><th scope="row">Close a Zellij pane or tab</th><td>Programs in that pane or all panes in the tab stop.</td></tr>
+      <tr><th scope="row">Detach Zellij</th><td>The client disconnects. The server can keep the session running.</td></tr>
+      <tr><th scope="row">Close an outer pane or tab</th><td>Hosted clients disconnect. Closing the last pane can close its tab and the last tab can close its window.</td></tr>
+      <tr><th scope="row">Close a window</th><td>All tabs in that window close. Quitting the GUI can affect other windows.</td></tr>
+    </table>
+    <p class="note">Zellij’s <code>on_force_close</code> policy matters if the terminal disappears. The companion default is <code>detach</code>. Separate mux servers and remote domains have their own lifetimes. <a href="wezterm-workflows.html#workflow-close">Save and detach</a>.</p>
+  </div>
+</section>
+<section class="card" style="--accent:var(--peach)" aria-labelledby="confirmation">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="confirmation">When does WezTerm ask?</h2>
+  </div>
+  <div class="body">
+    <p>A live WezTerm pane, tab or window prompts before closing, even at an idle shell. The shared config uses <code>AlwaysPrompt</code> and an empty process exemption list.</p>
+    <p>A failed process can leave its output visible under <code>CloseOnCleanExit</code>. The process may already have stopped.</p>
+    <p class="note">WezTerm cannot guard an inner Zellij close. Save your changes first. <a href="wezterm-keymap.html#closing">Close keys</a>.</p>
+  </div>
+</section>
 </main>
-<footer><span>WezTerm 20240203-110809-5046fc22+ · local overrides may change bindings.</span><span><a href="../docs/INPUT.md">Input-routing guide</a> · <a href="../docs/SETUP.md">OS setup</a> · <a href="../README.md">Repository guide</a></span></footer>
-</div></body></html>
+<footer>
+  <span>WezTerm 20240203-110809-5046fc22+ · Private settings can change these defaults.</span>
+  <span><a href="#top">Back to top</a> · <a href="wezterm-cheatsheet.html#setup">Repository guides</a></span>
+</footer>
+</div>
+</body>
+</html>

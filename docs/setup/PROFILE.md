@@ -56,8 +56,8 @@ return function(config, wezterm)
 end
 ```
 
-The optional third and fourth arguments let you [configure APP shortcuts](../INPUT.md#configure-app-extensions)
-and [remap the toggle or prefix](../INPUT.md#remap-the-toggle-or-prefix).
+The optional third and fourth arguments let you [configure APP shortcuts](../input/CUSTOMIZE.md#configure-app-extensions)
+and [remap the toggle or prefix](../input/CUSTOMIZE.md#remap-the-toggle-or-prefix).
 Leave `default_prog` unset to keep the platform shell, or choose a program
 installed on this computer.
 
