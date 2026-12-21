@@ -4,13 +4,18 @@
 
 ## Open the sheets
 
-1. Use your existing checkout or choose **Code → Download ZIP** on the
-   repository home page and extract it. You can read the sheets without
-   installing WezTerm.
-2. Open `cheatsheets/wezterm-cheatsheet.html` in a browser. GitHub's file
-   view shows the HTML source.
-3. Choose a sheet, then use the topic links at the top to jump to a section.
-   Use the browser's Print command for a light layout or save as PDF.
+You can read the sheets without installing WezTerm.
+
+- [ ] Use your checkout or choose **Code → Download ZIP** on the repository
+  home page and extract it. The `cheatsheets` folder should contain four HTML files.
+- [ ] Open `cheatsheets/wezterm-cheatsheet.html` locally in a browser. Look
+  for the **WezTerm — Cheatsheets** heading and links to three other sheets.
+  If you see source code, check that you opened the extracted file.
+- [ ] Choose **Workflows** and a topic. Its heading should come into view.
+  Check a step after you see its expected result. **Reset checklist** clears
+  the checkmarks on this sheet.
+- [ ] Open print preview. Expect dark text on a light background with
+  navigation hidden. Choose a printer or save as PDF.
 
 | Sheet | Open locally for | Read on GitHub |
 | --- | --- | --- |

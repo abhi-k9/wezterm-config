@@ -15,11 +15,20 @@ release it and press the next key within two seconds.
 | An existing tab, workspace or launch profile | Prefix, then `p`. Press `/` to filter. |
 | A separate native window | `Ctrl+Shift+N` or macOS `Cmd+N`. The new window starts in APP. |
 
-Use the arrow keys to select a result. **Enter** chooses it and **Escape**
-cancels. Windows offers **Command Prompt** and **Windows PowerShell**.
+Windows offers **Command Prompt** and **Windows PowerShell**.
 An empty launch menu gets **Default shell** on any platform.
 [Add a private profile](../setup/PROFILE.md#add-a-launch-profile) for a
 specific command or starting directory.
+
+To try the profile picker without losing your place, note the current tab.
+
+- [ ] Open the picker with **Ctrl+Shift+T**. Type part of a profile
+  name. The list narrows to matching entries.
+- [ ] Use the arrows to highlight your choice. Press **Enter**. A new
+  tab opens with the selected program. **Escape** instead cancels without
+  creating a tab.
+- [ ] In WEZ, press **Ctrl+Shift+Tab**. The highlight moves to the
+  previous tab in the bar. **Ctrl+Tab** takes you forward again.
 
 ## Command palette and history
 
@@ -33,13 +42,19 @@ action name or leave the search empty to repeat a previous choice.
 | **Split pane to the left** or **Split pane above** | Open a pane in the current domain. The prefix splits place it right or below. |
 | **Open launch profile** | Open the same picker as `Ctrl+Shift+T`. |
 
-**Ctrl+C cancels a rename even after typing.** Escape cancels an empty
-prompt. The rename follows the pane that opened the prompt, even if focus
-moves. If that pane has closed, nothing is renamed.
-
 The [command palette](https://wezterm.org/config/lua/keyassignment/ActivateCommandPalette.html)
 ranks earlier choices by frequency and recency. Using a keyboard shortcut
 directly leaves that history unchanged. A typed query ranks matches by relevance.
+
+### Check a tab rename
+
+- [ ] Choose **Rename tab**. The title prompt opens. Type `Build` and
+  press **Enter**. Look for **Build** on the tab that opened the prompt.
+- [ ] Reopen the prompt, type a different title and press **Ctrl+C**.
+  **Build** should remain. Escape also cancels an empty prompt.
+- [ ] To restore automatic naming, submit an empty title. The tab follows
+  its program’s title again. If the original pane has closed, other tabs
+  keep their titles.
 
 ### Restore palette history
 
@@ -55,20 +70,27 @@ is missing, create it in a shell on the machine running WezTerm.
 | Linux Bash, Zsh or Fish | `sh -c 'mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/wezterm"'` |
 | macOS Bash, Zsh or Fish | `mkdir -p "$HOME/Library/Application Support/wezterm"` |
 
-Run **Rename tab** from the palette and reopen it with an empty search.
-Check again after restarting WezTerm. Creating the folder lets WezTerm
-save future choices. Restoring deleted history requires a backup.
+- [ ] Check the folder exists and is writable. Choose **Rename tab** from
+  the palette, cancel the prompt, then reopen the palette with an empty
+  search. The action should appear among your recent choices.
+- [ ] Save work and restart WezTerm. Enter WEZ and open the palette
+  again. The choice should still appear without a new save error.
+  Restoring deleted history requires a backup.
 
 ## Group windows by project
 
 A WezTerm workspace groups windows. A domain determines where a program
 runs, for example locally or on a configured remote host.
 
-1. Press the prefix, then `w` and choose **Create new Workspace**.
-2. In a local shell in the new workspace, run `wezterm cli rename-workspace project`.
-   Replace `project` with your preferred name.
-3. Use the workspace picker again to switch back. Your Zellij sessions
-   and Neovim buffers have their own lifetimes. Save your work separately.
+- [ ] Note your current tabs. Press the prefix, then `w` and choose
+  **Create new Workspace**. A new window opens with its own shell.
+- [ ] In a local shell in that window, run `wezterm cli rename-workspace project`.
+  Use an unused name in place of `project`. Switch to WEZ if needed and
+  open the workspace picker again. The **Create new Workspace** entry
+  shows the new name after **current is**.
+- [ ] Select your original workspace. Your previous tabs should reappear.
+  Zellij sessions and Neovim buffers have their own lifetimes. Save work
+  separately.
 
 ## Closing and persistence
 
@@ -85,9 +107,15 @@ in Normal mode. Press F12 first if Locked.
 | WezTerm tab | In WEZ, `Ctrl+Shift+W` or macOS `Cmd+W` | Closes all outer panes in the tab. |
 | Native window | OS close button or Windows `Alt+F4` | Closes all tabs in that window. |
 
-The shared config prompts for a live WezTerm pane, tab or window, even
-with an idle shell. **N** or **Escape** cancels. **Y** confirms. Closing
-the last pane can also close its tab and the last tab can close its window.
+- [ ] **Before closing**, confirm your files are saved. If you detached
+  Zellij, run `zellij list-sessions` on the same host. Check that the
+  named session is still running before closing the outer terminal.
+- [ ] **At a WezTerm close prompt**, confirm the intended pane, tab or
+  window. Even an idle shell prompts. **N** or **Escape** leaves it open.
+  **Y** closes it. Closing the last pane can also close its tab and the
+  last tab can close its window.
+- [ ] **To resume**, run `zellij attach NAME` with your session name.
+  Check for the same inner tabs and panes.
 
 WezTerm's prompt doesn't protect inner Zellij close actions. If the outer
 terminal disappears, Zellij's server and `on_force_close` policy determine

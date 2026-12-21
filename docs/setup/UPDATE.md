@@ -22,17 +22,16 @@ git -C "$HOME/wezterm-config" status --short --branch
 git -C "%USERPROFILE%\wezterm-config" status --short --branch
 ```
 
-Expect `## main...origin/main`, possibly marked behind, with no changed
-files. If the checkout is missing, [clone it once](../SETUP.md#2-clone-once).
-If you see edits, local commits or a different branch, save your work and
-resolve the differences before continuing.
-
-- **Upgrading an older checkout?** Check for a private `wezterm.local.lua`
+- [ ] Expect `## main...origin/main`, possibly marked behind, with no changed
+  files. If the checkout is missing, [clone it once](../SETUP.md#2-clone-once).
+  If you see edits, local commits or a different branch, save your work and
+  resolve the differences before continuing.
+- [ ] **Upgrading an older checkout?** Check for a private `wezterm.local.lua`
   even if Git shows a clean tree. Older versions ignored it. Move any
   private copy outside Git before pulling. The current checkout tracks a
   public example with that name. If both copies have personal settings,
   back up both and merge them by hand into the [installed profile](PROFILE.md).
-- **Edited the installed `.wezterm.lua`?** Save those changes separately.
+- [ ] **Edited the installed `.wezterm.lua`?** Save those changes separately.
   Move personal overrides into the private profile so future updates keep them.
 
 ## 2. Pull from main
@@ -49,29 +48,34 @@ git -C "$HOME/wezterm-config" pull --ff-only
 git -C "%USERPROFILE%\wezterm-config" pull --ff-only
 ```
 
-If Git reports an error, stop here. `--ff-only` leaves diverged histories
-for you to resolve. If only documentation changed and your installed file
-is current, you're done.
+- [ ] Expect `Fast-forward` or `Already up to date.` If Git reports an
+  error, stop here. `--ff-only` leaves diverged histories for you to resolve.
+- [ ] Repeat the [status check](#1-check-your-checkout). Expect only
+  `## main...origin/main` without an ahead or behind count. This checks
+  the checkout only. If the installed file already matches it, skip the copy.
 
 ## 3. Apply the update
 
 Review the updated Lua before running it. For a [regular home-directory
-installation](../SETUP.md), choose your shell below. These steps validate
-the file with your private settings, back up the previous version and
-replace the installed file.
+installation](../SETUP.md), use the instructions for [Bash, Zsh or Fish](APPLY.md#bash-zsh-or-fish),
+[PowerShell](APPLY.md#powershell) or [Command Prompt](APPLY.md#command-prompt).
 
-- [Bash, Zsh or Fish](APPLY.md#bash-zsh-or-fish)
-- [PowerShell](APPLY.md#powershell)
-- [Command Prompt](APPLY.md#command-prompt)
+- [ ] Save the new backup name and compare the two shared files using the
+  command in your shell's guide. They should match.
+- [ ] [Reload and verify](APPLY.md#verify-the-result). The badge returns to
+  **APP** after reload. Your usual profiles still appear in the WEZ launcher.
+  If a profile is missing, keep the backup and [check the active directory](TROUBLESHOOTING.md#find-the-active-file).
 
-[Reload](../../README.md#reload-configuration) and check the badge and
-your usual profiles. Keep the backup until you've confirmed both work.
-You can [clean up older backups](CLEANUP.md) later.
+You can [clean up older backups](CLEANUP.md) after both checks pass.
 
 ## Update the WezTerm application
 
 Save your work and close WezTerm. Use the original installation method. Run
 `winget upgrade --id wez.wezterm --exact` for WinGet or
 `brew upgrade --cask wezterm` for Homebrew. On Linux, use your package
-manager or replace the AppImage with the official download. Reopen WezTerm
-and check `wezterm --version`.
+manager or replace the AppImage with the official download.
+
+- [ ] Run `wezterm --version` in a fresh shell. The build matches the one
+  you installed. If you still see the old version, [check the executable path](TROUBLESHOOTING.md#wezterm-command-not-found).
+- [ ] Launch WezTerm from the desktop. The [badge and launcher checks](APPLY.md#verify-the-result)
+  still pass without a configuration warning.

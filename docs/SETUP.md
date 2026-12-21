@@ -12,11 +12,16 @@ that file so updates can preserve them.
 | Shared file WezTerm loads | `%USERPROFILE%\.wezterm.lua` | `~/.wezterm.lua` |
 | Optional private settings | `%USERPROFILE%\wezterm.local.lua` | `~/wezterm.local.lua` |
 
-Use the shell on the machine running the WezTerm GUI. For example, if
-Windows WezTerm opens a WSL shell, run these steps in Windows PowerShell
-or Command Prompt. If you already use a symlink, a dotfile manager or a
-custom config directory, [locate the active file](setup/TROUBLESHOOTING.md#find-the-active-file)
-before changing anything.
+Follow one shell throughout. Check each result before continuing.
+
+- [ ] Open a shell on the machine running the WezTerm GUI. Run `echo $HOME`
+  in Bash, Zsh, Fish or PowerShell, or `echo %USERPROFILE%` in Command
+  Prompt. Expect your home directory on that machine. For Windows WezTerm
+  with WSL, use Windows PowerShell or Command Prompt to get the Windows path.
+- [ ] Check where you keep your configuration. If you use a symlink,
+  dotfile manager or custom directory, [locate the active file](setup/TROUBLESHOOTING.md#find-the-active-file)
+  before continuing. The copy instructions assume a regular home-directory
+  file or a fresh install.
 
 ## 1. Check Git and WezTerm
 
@@ -38,38 +43,46 @@ git --version
 wezterm --version
 ```
 
-If the GUI opens but the command fails, [check the executable path](setup/TROUBLESHOOTING.md#wezterm-command-not-found).
+- [ ] The first command prints `git version` followed by a version number.
+- [ ] The second prints `wezterm` and the supported release above or a
+  newer build. If either command is missing, install the tool and reopen
+  your shell. For WezTerm, [check the executable path](setup/TROUBLESHOOTING.md#wezterm-command-not-found).
 
 ## 2. Clone once
 
-Choose one command. If `wezterm-config` already contains this repository,
+Choose one block. Run the second line only after the clone succeeds.
+If `wezterm-config` already contains this repository,
 [update that checkout](setup/UPDATE.md) instead. Leave unrelated folders in place.
 
 **Bash, Zsh, Fish or PowerShell**
 
 ```sh
 git clone --branch main https://github.com/abhi-k9/wezterm-config.git "$HOME/wezterm-config"
+git -C "$HOME/wezterm-config" status --short --branch
 ```
 
 **Windows Command Prompt (cmd.exe)**
 
 ```bat
 git clone --branch main https://github.com/abhi-k9/wezterm-config.git "%USERPROFILE%\wezterm-config"
+git -C "%USERPROFILE%\wezterm-config" status --short --branch
 ```
+
+- [ ] The clone finishes without errors. The new `wezterm-config` folder
+  contains `.wezterm.lua` and `wezterm.local.lua`. Show hidden files if needed.
+- [ ] The status command prints only `## main...origin/main`. If it lists
+  edits or another branch, [check the checkout](setup/UPDATE.md#1-check-your-checkout)
+  before copying anything.
 
 ## 3. Install and verify
 
-After the clone succeeds, review [the shared Lua file](../.wezterm.lua)
-and any existing home-directory `wezterm.local.lua`. WezTerm runs both
-with your account's permissions.
-
-Choose your shell to check the configuration, back up an existing file
-and install the new copy. **Save the first backup name** if you want to
-restore your previous setup later.
-
-- [Linux or macOS with Bash, Zsh or Fish](setup/APPLY.md#bash-zsh-or-fish)
-- [Windows with PowerShell](setup/APPLY.md#powershell)
-- [Windows with Command Prompt](setup/APPLY.md#command-prompt)
-
-Look for **APP** on the bottom tab bar when you open WezTerm. Once it
-works, you can [add a private profile](setup/PROFILE.md).
+- [ ] Review [the shared Lua file](../.wezterm.lua) and any existing
+  home-directory `wezterm.local.lua`. Proceed only if you trust the commands
+  they run with your account's permissions.
+- [ ] Install using **one** guide. Choose [Bash, Zsh or Fish](setup/APPLY.md#bash-zsh-or-fish),
+  [PowerShell](setup/APPLY.md#powershell) or [Command Prompt](setup/APPLY.md#command-prompt).
+  Confirm the installed copy matches the checkout. If you replaced a file,
+  **save the first backup name** for [restoring your old setup](setup/UNINSTALL.md).
+- [ ] [Verify the result](setup/APPLY.md#verify-the-result) in a normally
+  opened window. You should see **APP**, switch to **WEZ**, open the launcher
+  and return to **APP**. Then you can [add a private profile](setup/PROFILE.md).

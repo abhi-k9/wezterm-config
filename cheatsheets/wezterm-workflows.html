@@ -41,8 +41,19 @@
     code{font-size:.9em;color:var(--sky);overflow-wrap:anywhere}
     a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
     a:hover{color:var(--sky)}a:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
-    ol,ul{padding-left:20px;margin:0}li+li{margin-top:6px}
+    .steps{list-style:none;padding:0;margin:0}li+li{margin-top:6px}
+    .steps label{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+    .steps input{flex:none;margin:.25em 0 0;accent-color:var(--teal)}
+    .steps input:checked+span{color:var(--teal)}
+    .steps span{min-width:0}
     .steps kbd{margin:0 1px}
+    .full .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .full li{margin:0}
+    .controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0 0 16px}
+    .controls button{font:inherit;border:1px solid var(--muted);border-radius:5px;
+      background:var(--surface);color:var(--text);padding:5px 10px;cursor:pointer}
+    .controls button:hover{background:var(--overlay)}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
     footer{display:flex;justify-content:space-between;gap:15px;margin-top:18px;padding-top:12px;
       border-top:1px solid var(--overlay);color:var(--muted);font-size:11px}
     @media(max-width:1180px){
@@ -51,6 +62,7 @@
     }
     @media(max-width:700px){
       body{padding:18px 12px 28px}.grid{grid-template-columns:minmax(0,1fr);gap:12px}
+      .full .steps{grid-template-columns:minmax(0,1fr);gap:6px}
       header,footer{display:block}.meta{max-width:none;text-align:left;margin-top:12px}
       h1{font-size:23px}
       footer>span{display:block;margin-top:6px}
@@ -75,10 +87,11 @@
         --yellow:#664400;--peach:#664400;--red:#7b1725;--mauve:#50316b}
       @page{margin:10mm}
       body{padding:0;font-size:10.5px;line-height:1.32}header{margin-bottom:10px;padding-bottom:9px}h1{font-size:18px}
-      .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-      li+li{margin-top:3px}.note{margin-top:6px}
+      .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+      .controls{display:none}.steps input{color-scheme:light;width:10px;height:10px;margin-top:2px}
+      .steps label{gap:5px}li+li{margin-top:3px}.note{margin-top:6px}
       .card{break-inside:avoid;box-shadow:none;border-radius:4px}.card-header{padding:5px 8px}
-      h2{font-size:11px}.body{padding:7px 9px}
+      h2{font-size:11px}.body{padding:6px 7px}
       kbd{padding:0 3px;line-height:1.4;font-size:9px;background:#f5f5f5;color:#111!important;border-color:#aaa}
       .note,.subtitle,.meta{font-size:9px}
       .dot{background:#777}nav,footer{display:none}.intro{font-size:10px;margin-bottom:10px;line-height:1.4}
@@ -98,9 +111,10 @@
   <a href="wezterm-workflows.html" aria-current="page">Workflows</a>
   <a href="wezterm-architecture.html">Architecture</a>
 </nav>
-<p class="intro">The <strong>WEZ prefix</strong> is <kbd>Ctrl+Shift+Space</kbd>. Release it and press the next key within two seconds. The Zellij steps assume the companion configuration with the default keymap.</p>
+<p class="intro"><kbd>Ctrl+Shift+F12</kbd> toggles APP and WEZ. In WEZ, press <kbd>Ctrl+Shift+Space</kbd> for the <strong>prefix</strong>. Release it and press the next key within two seconds. The Zellij steps assume the companion configuration with the default keymap.</p>
 <nav class="topics" aria-label="On this sheet">
   <strong>On this sheet</strong>
+  <a href="#workflow-verify">First launch</a>
   <a href="#workflow-wez">Tabs</a>
   <a href="#workflow-copy">Clipboard</a>
   <a href="#workflow-scroll">History</a>
@@ -111,7 +125,26 @@
   <a href="#workflow-update">Reload</a>
   <a href="#workflow-close">Finish</a>
 </nav>
-<main class="grid">
+<main>
+<div class="controls">
+  <span>Check each step when you see the expected result.</span>
+  <button type="reset" form="workflows">Reset checklist</button>
+</div>
+<form id="workflows" class="grid" aria-label="Workflow checklists" autocomplete="off">
+<section class="card full" style="--accent:var(--teal)" aria-labelledby="workflow-verify">
+  <div class="card-header">
+    <span class="dot" aria-hidden="true"></span>
+    <h2 id="workflow-verify">Verify the first launch</h2>
+  </div>
+  <div class="body">
+    <ol class="steps">
+      <li><label><input type="checkbox"><span>Open WezTerm from the desktop. The bottom tab bar shows <strong>APP</strong> with no startup warning.</span></label></li>
+      <li><label><input type="checkbox"><span>Press <kbd>Ctrl+Shift+F12</kbd>. The badge shows <strong>WEZ</strong>. Use the prefix then <kbd>p</kbd>. The launcher opens.</span></label></li>
+      <li><label><input type="checkbox"><span>Press Escape. No tab opens. Press <kbd>Ctrl+Shift+F12</kbd> again. The badge returns to <strong>APP</strong>.</span></label></li>
+    </ol>
+    <p class="note">If APP is missing, check the active file in the <a href="wezterm-cheatsheet.html#setup">setup and troubleshooting guides</a>.</p>
+  </div>
+</section>
 <section class="card" style="--accent:var(--blue)" aria-labelledby="workflow-wez">
   <div class="card-header">
     <span class="dot" aria-hidden="true"></span>
@@ -119,10 +152,10 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>If the badge shows APP, press <kbd>Ctrl+Shift+F12</kbd> for WEZ.</li>
-      <li>Use the prefix then <kbd>c</kbd> for a new tab with the default program.</li>
-      <li>Press <kbd>Ctrl+Shift+P</kbd> (macOS <kbd>Cmd+Shift+P</kbd>), choose <strong>Rename tab</strong>, type a title and press Enter.</li>
-      <li>Toggle back to APP for typing.</li>
+      <li><label><input type="checkbox"><span>If the badge says APP, press <kbd>Ctrl+Shift+F12</kbd>. Wait for <strong>WEZ</strong>.</span></label></li>
+      <li><label><input type="checkbox"><span>Use the prefix then <kbd>c</kbd>. A new tab opens immediately with the default program.</span></label></li>
+      <li><label><input type="checkbox"><span>Press <kbd>Ctrl+Shift+P</kbd> (macOS <kbd>Cmd+Shift+P</kbd>). Choose <strong>Rename tab</strong>. A title prompt opens.</span></label></li>
+      <li><label><input type="checkbox"><span>Type a title and press Enter. The new title appears on this tab. Toggle back to APP for typing.</span></label></li>
     </ol>
     <p class="note">Ctrl+C cancels even after typing. An empty title restores automatic naming. Leave the palette search empty to repeat recent actions.</p>
   </div>
@@ -134,11 +167,11 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>Drag over text in WezTerm. Hold Shift if an application captures the mouse, or use <a href="wezterm-keymap.html#copy-mode">keyboard selection</a>.</li>
-      <li>Copy with <kbd>Ctrl+Shift+C</kbd> (macOS <kbd>Cmd+C</kbd>).</li>
-      <li>Focus the destination. In Neovim enter Insert mode. Paste with <kbd>Ctrl+Shift+V</kbd> (macOS <kbd>Cmd+V</kbd>).</li>
+      <li><label><input type="checkbox"><span>Run <code>echo sample-42</code> in a shell. Drag over the output until just <code>sample-42</code> is highlighted. Hold Shift if an app captures the mouse.</span></label></li>
+      <li><label><input type="checkbox"><span>Copy with <kbd>Ctrl+Shift+C</kbd> (macOS <kbd>Cmd+C</kbd>). Paste into a scratch document. Check the text matches exactly.</span></label></li>
+      <li><label><input type="checkbox"><span>Focus a blank prompt. Paste with <kbd>Ctrl+Shift+V</kbd> (macOS <kbd>Cmd+V</kbd>). The text appears at the cursor. Clear it without pressing Enter.</span></label></li>
     </ol>
-    <p class="note">If you disabled either shortcut in APP, use it in WEZ. For editor selections, check <a href="wezterm-architecture.html#clipboard">clipboard ownership</a>.</p>
+    <p class="note">Use WEZ for shortcuts disabled in APP. In Neovim enter Insert mode before pasting. See <a href="wezterm-keymap.html#copy-mode">keyboard selection</a> and <a href="wezterm-architecture.html#clipboard">clipboard ownership</a>.</p>
   </div>
 </section>
 <section class="card" style="--accent:var(--sky)" aria-labelledby="workflow-scroll">
@@ -148,11 +181,10 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>For a shell in WezTerm, enter WEZ and press <kbd>Ctrl+Shift+F</kbd> (macOS <kbd>Cmd+F</kbd>). Type a query. Ctrl+N and Ctrl+P move between matches.</li>
-      <li>For a shell in Zellij, focus its pane. In APP, unlock Zellij with F12 if needed. Press <kbd>Ctrl+S</kbd> for Scroll mode.</li>
-      <li>Page with PageUp or PageDown. Press Ctrl+C in Scroll mode to return to the bottom and Normal.</li>
+      <li><label><input type="checkbox"><span><strong>WezTerm shell</strong> — in WEZ, press <kbd>Ctrl+Shift+F</kbd> (macOS <kbd>Cmd+F</kbd>). Type a visible word. Matches light up. Ctrl+N and Ctrl+P move between matches. Escape closes search.</span></label></li>
+      <li><label><input type="checkbox"><span><strong>Zellij shell</strong> — in APP, unlock Zellij with F12 if needed. Press <kbd>Ctrl+S</kbd>. In Scroll mode, PageUp shows earlier lines in the focused pane. Ctrl+C restores the latest output and Normal mode.</span></label></li>
     </ol>
-    <p class="note">In a full-screen editor, search the buffer directly. See <a href="wezterm-keymap.html#scrolling">paging shortcuts</a>.</p>
+    <p class="note">Choose the check for your pane. In an editor, search the buffer directly. See <a href="wezterm-keymap.html#scrolling">paging shortcuts</a>.</p>
   </div>
 </section>
 <section class="card" style="--accent:var(--teal)" aria-labelledby="workflow-edit">
@@ -162,11 +194,11 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>Leave WezTerm in APP and start Zellij. Open Neovim in a pane.</li>
-      <li>From Zellij Normal, press <kbd>F12</kbd> to enter Locked. Editor shortcuts reach Neovim. Escape leaves Insert mode.</li>
-      <li>Press F12 again for Zellij controls.</li>
+      <li><label><input type="checkbox"><span>In APP, run <code>zellij</code> and then <code>nvim</code> in a pane. The editor opens inside Zellij.</span></label></li>
+      <li><label><input type="checkbox"><span>From Zellij Normal, press <kbd>F12</kbd>. Zellij shows Locked. Press <kbd>i</kbd>, then Escape once. Neovim leaves Insert mode.</span></label></li>
+      <li><label><input type="checkbox"><span>Press F12 again. Zellij shows Normal while the WezTerm badge still reads APP.</span></label></li>
     </ol>
-    <p class="note">Only <kbd>Ctrl+Shift+F12</kbd> changes the WezTerm badge. <a href="wezterm-architecture.html#modes">How the two modes interact</a>.</p>
+    <p class="note"><a href="wezterm-architecture.html#modes">How the two modes interact</a>.</p>
   </div>
 </section>
 <section class="card" style="--accent:var(--green)" aria-labelledby="workflow-split">
@@ -176,9 +208,9 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>In APP, unlock Zellij if needed. Press <kbd>Ctrl+P</kbd>, release, then <kbd>r</kbd> to split right or <kbd>d</kbd> to split below.</li>
-      <li>Run your build or log viewer in the new pane.</li>
-      <li>Press Ctrl+P, then an arrow key to return to the editor. Lock with F12 if needed.</li>
+      <li><label><input type="checkbox"><span>In APP, unlock Zellij if needed. Press <kbd>Ctrl+P</kbd>, release, then <kbd>r</kbd> for right or <kbd>d</kbd> for below. A new shell opens next to the editor.</span></label></li>
+      <li><label><input type="checkbox"><span>Run your build or log viewer there. Its output stays in the new pane.</span></label></li>
+      <li><label><input type="checkbox"><span>Press Ctrl+P, then the arrow toward the editor. Focus returns to Neovim. Lock Zellij with F12 if needed.</span></label></li>
     </ol>
     <p class="note">For a separate WezTerm pane, use the <a href="wezterm-keymap.html#prefix">WEZ prefix</a> then <kbd>|</kbd> or <kbd>-</kbd>.</p>
   </div>
@@ -190,9 +222,9 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>In WEZ, press the prefix then <kbd>w</kbd>. Choose <strong>Create new Workspace</strong>.</li>
-      <li>In a local shell in that workspace run <code>wezterm cli rename-workspace project</code>. Substitute your project name.</li>
-      <li>Use the same picker to switch back. Press <kbd>/</kbd> to filter.</li>
+      <li><label><input type="checkbox"><span>In WEZ, use the prefix then <kbd>w</kbd>. Choose <strong>Create new Workspace</strong>. A new window opens.</span></label></li>
+      <li><label><input type="checkbox"><span>In a local shell there, run <code>wezterm cli rename-workspace project</code> with an unused name. Enter WEZ and reopen the picker. Look for your name after <strong>current is</strong>.</span></label></li>
+      <li><label><input type="checkbox"><span>Select the original workspace. Your previous tabs reappear.</span></label></li>
     </ol>
     <p class="note">Zellij sessions have their own names. See <a href="wezterm-architecture.html#configuration">workspaces and domains</a>.</p>
   </div>
@@ -204,9 +236,9 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>In WEZ, press <kbd>Ctrl+Shift+T</kbd> (macOS <kbd>Cmd+T</kbd>).</li>
-      <li>Type part of a name. Select a match and press Enter to launch it in a new tab. Escape cancels.</li>
-      <li>If the menu is empty, the shared config offers <strong>Default shell</strong>.</li>
+      <li><label><input type="checkbox"><span>In WEZ, press <kbd>Ctrl+Shift+T</kbd> (macOS <kbd>Cmd+T</kbd>). The picker lists profiles or <strong>Default shell</strong> for an empty menu.</span></label></li>
+      <li><label><input type="checkbox"><span>Type part of a name. The list narrows. Highlight your choice with the arrow keys.</span></label></li>
+      <li><label><input type="checkbox"><span>Press Enter. A new tab runs the selected program. Escape instead closes the picker without opening a tab.</span></label></li>
     </ol>
     <p class="note">Add machine-specific entries to the installed <code>wezterm.local.lua</code>. See <a href="wezterm-cheatsheet.html#setup">private profiles</a>.</p>
   </div>
@@ -218,9 +250,9 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>After a Git pull, install the updated shared file. Keep your private <code>wezterm.local.lua</code> beside it.</li>
-      <li>If the badge shows APP, press <kbd>Ctrl+Shift+F12</kbd>.</li>
-      <li>Press <kbd>Ctrl+Shift+R</kbd> (macOS <kbd>Cmd+R</kbd>). Expect APP and your programs still running.</li>
+      <li><label><input type="checkbox"><span>After a shared config update, install the new copy. It should match the checkout’s <code>.wezterm.lua</code>. Keep your private <code>wezterm.local.lua</code> beside the installed file.</span></label></li>
+      <li><label><input type="checkbox"><span>If the badge says APP, press <kbd>Ctrl+Shift+F12</kbd>. Check for WEZ.</span></label></li>
+      <li><label><input type="checkbox"><span>Press <kbd>Ctrl+Shift+R</kbd> (macOS <kbd>Cmd+R</kbd>). Expect APP, your running programs and the updated settings.</span></label></li>
     </ol>
     <p class="note">In WEZ, press Ctrl+Shift+L to open the debug overlay. Check <code>wezterm.config_file</code> and <code>wezterm.config_dir</code>.</p>
   </div>
@@ -232,13 +264,15 @@
   </div>
   <div class="body">
     <ol class="steps">
-      <li>Save editor changes. In Neovim, <code>:wq</code> writes and quits the current editor window.</li>
-      <li>To keep Zellij running, unlock it if necessary. Press <kbd>Ctrl+O</kbd>, then <kbd>d</kbd> to detach.</li>
-      <li>Use the <a href="wezterm-keymap.html#closing">close keys</a> for the intended pane, tab or window. To resume the session later, use <code>zellij attach NAME</code>.</li>
+      <li><label><input type="checkbox"><span>Save changes. In Neovim, <code>:wq</code> writes the file and closes the editor window. Stop on a write error.</span></label></li>
+      <li><label><input type="checkbox"><span>To keep Zellij running, unlock it and press <kbd>Ctrl+O</kbd>, then <kbd>d</kbd>. Check that <code>zellij list-sessions</code> on the same host still shows your session running.</span></label></li>
+      <li><label><input type="checkbox"><span>Check the scope in the close prompt. N or Escape keeps it open. Y closes the selected pane, tab or window.</span></label></li>
+      <li><label><input type="checkbox"><span>To resume later, run <code>zellij attach NAME</code> with your session name. Your inner panes should reappear.</span></label></li>
     </ol>
-    <p class="note">At a WezTerm close prompt, N or Escape cancels and Y confirms. Check <a href="wezterm-architecture.html#lifetime">what will stop</a> first.</p>
+    <p class="note">Use the <a href="wezterm-keymap.html#closing">close keys</a> for the intended scope. Check <a href="wezterm-architecture.html#lifetime">what will stop</a> first.</p>
   </div>
 </section>
+</form>
 </main>
 <footer>
   <span>WezTerm 20240203-110809-5046fc22+ · Private settings can change these defaults.</span>

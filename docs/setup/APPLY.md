@@ -46,8 +46,17 @@ echo "Installed $target"
 '
 ```
 
-After `Installed` appears, [verify the result](#verify-the-result).
-If the check fails, [review the diagnostics](TROUBLESHOOTING.md#the-keymap-check-failed).
+- [ ] If a file existed, **Saved backup** gives the path to keep. A first
+  install with no previous file skips that message.
+- [ ] **Installed** shows the path to `.wezterm.lua` in your home directory.
+  If it never appears, [check the first error](TROUBLESHOOTING.md#the-keymap-check-failed).
+- [ ] Compare the files below. Matching files produce **no output**.
+  If you see a difference or an error, stop and check the paths. Otherwise,
+  [verify the result](#verify-the-result).
+
+```sh
+cmp "$HOME/wezterm-config/.wezterm.lua" "$HOME/.wezterm.lua"
+```
 
 ## PowerShell
 
@@ -86,60 +95,90 @@ Paste the entire block in Windows PowerShell or PowerShell 7.
 }
 ```
 
-After `Installed` appears, [verify the result](#verify-the-result).
-If the check fails, [review the diagnostics](TROUBLESHOOTING.md#the-keymap-check-failed).
+- [ ] If a file existed, **Saved backup** gives the path to keep. A first
+  install with no previous file skips that message.
+- [ ] **Installed** shows the path to `.wezterm.lua` in your home directory.
+  If it never appears, [check the first error](TROUBLESHOOTING.md#the-keymap-check-failed).
+- [ ] Compare the files below. Expect **True**. On **False** or an error,
+  stop and check the paths. Otherwise, [verify the result](#verify-the-result).
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $source = Get-FileHash -LiteralPath "$HOME/wezterm-config/.wezterm.lua"
+    $installed = Get-FileHash -LiteralPath "$HOME/.wezterm.lua"
+    $source.Hash -eq $installed.Hash
+}
+```
 
 ## Command Prompt
 
 Run each line separately in the same `cmd.exe` window. Stop if a command
 fails. We recommend [PowerShell](#powershell) for automatic checks.
 
-**Check the destination.** Look for the exact name `.wezterm.lua`.
-It should be an ordinary file or absent. Stop for `<DIR>`, `<SYMLINK>`
-or `<JUNCTION>`. On a fresh install, `File Not Found` is expected.
+- [ ] **Check the destination.** The exact name `.wezterm.lua` should
+  be an ordinary file or absent. Stop for `<DIR>`, `<SYMLINK>` or
+  `<JUNCTION>`. On a fresh install, `File Not Found` is expected.
 
 ```bat
 dir /a "%USERPROFILE%\.wezterm.lua*"
 ```
 
-**Test a temporary copy.** If the copy asks to overwrite anything, answer
-`N` and start this step again with a new ID.
+- [ ] **Create a temporary copy.** The `set` command is silent. Expect
+  one file copied. If asked to overwrite anything, answer `N` and repeat
+  both lines to get a new ID.
 
 ```bat
 set "WZ_ID=%RANDOM%-%RANDOM%"
 copy /-Y "%USERPROFILE%\wezterm-config\.wezterm.lua" "%USERPROFILE%\.wezterm.lua.new-%WZ_ID%"
+```
+
+- [ ] **Test that copy.** Look for `wezterm = {` and `wezterm_commands = {`
+  under `key_tables`. If either is missing or you see an error,
+  [stop and check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
+
+```bat
 wezterm --config-file "%USERPROFILE%\.wezterm.lua.new-%WZ_ID%" show-keys --lua
 ```
 
-Look for `wezterm_commands = {` under `key_tables`. If it's missing or
-WezTerm reports a config error, [stop and check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
-
-**Back up the current file** if it exists. On first install without a
-previous file, skip to the move command. Otherwise, check for one file
-copied and save the backup name. If prompted to overwrite, answer `N`
-and stop.
+- [ ] **Back up an existing file.** Skip this block if there was no
+  `.wezterm.lua`. Expect one file copied. The second line lists the exact
+  backup filename to save. If prompted to overwrite, answer `N` and stop.
 
 ```bat
 copy /-Y "%USERPROFILE%\.wezterm.lua" "%USERPROFILE%\.wezterm.lua.backup-%WZ_ID%"
-echo Saved backup "%USERPROFILE%\.wezterm.lua.backup-%WZ_ID%"
+dir /a /b "%USERPROFILE%\.wezterm.lua.backup-%WZ_ID%"
 ```
 
-**Install the tested copy.** If there was a previous file, confirm the
-backup succeeded before answering `Y` to replace `.wezterm.lua`.
+- [ ] **Install the tested copy.** Answer `Y` to replace a previous file
+  only after verifying its backup. Expect one file moved.
 
 ```bat
 move /-Y "%USERPROFILE%\.wezterm.lua.new-%WZ_ID%" "%USERPROFILE%\.wezterm.lua"
 ```
 
+- [ ] **Compare the files.** Expect `FC: no differences encountered` or its
+  localized equivalent. If the files differ, check the paths before continuing.
+
+```bat
+fc /b "%USERPROFILE%\wezterm-config\.wezterm.lua" "%USERPROFILE%\.wezterm.lua"
+```
+
 ## Verify the result
 
-1. On first install, open WezTerm normally from the desktop. After an
-   update, [reload the current window](../../README.md#reload-configuration).
-2. With the shared defaults, look for Catppuccin Macchiato and **APP** on
-   the bottom tab bar. Press **Ctrl+Shift+F12** to switch to **WEZ**.
-3. Press **Ctrl+Shift+Space**, release it, then press **p**. The launcher
-   should open. Check your profiles, press **Escape** and toggle back to APP.
+These checks use the shared shortcuts. Substitute any keys you remapped.
 
-If the badge is missing, [check the active file](TROUBLESHOOTING.md#find-the-active-file).
-Otherwise you're ready to [customize the private profile](PROFILE.md)
-or try the [offline keymap](../../cheatsheets/wezterm-keymap.html).
+- [ ] Open WezTerm normally from the desktop or [reload after an update](../../README.md#reload-configuration).
+  Expect no configuration warnings, **APP** on the bottom tab bar and,
+  with the default theme, Catppuccin Macchiato.
+- [ ] Press **Ctrl+Shift+F12**. The badge changes to **WEZ**. If F12 is
+  a media key, hold **Fn** too.
+- [ ] Press **Ctrl+Shift+Space**, release, then press **p** within two
+  seconds. The launcher opens with your profiles and tabs. If you miss
+  the timeout, repeat the entire sequence.
+- [ ] Press **Escape**. The launcher closes without opening another tab.
+  Press **Ctrl+Shift+F12** again. The badge returns to **APP**.
+
+If a check fails, [confirm the active file](TROUBLESHOOTING.md#find-the-active-file)
+before changing shortcuts. Once the checks pass, try a [private profile](PROFILE.md)
+or the [offline keymap](../../cheatsheets/wezterm-keymap.html).

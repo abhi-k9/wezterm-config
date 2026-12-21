@@ -46,8 +46,7 @@ bindings.prefix.mods = 'CTRL|ALT'
 ```
 
 Change `key` or `mods` in place to preserve the action. The prefix key
-is a literal space (`' '`). After reloading, use the new toggle to check
-the badge. Keep the bottom tab bar visible.
+is a literal space (`' '`). Keep the bottom tab bar visible.
 
 ## Custom shortcuts
 
@@ -69,7 +68,24 @@ override if an upgrade reports an error.
 
 ## Verify your changes
 
-[Reload](../../README.md#reload-configuration) and try the shortcut in both
-APP and WEZ. Run `wezterm show-keys --lua` on the host to inspect the bindings
-loaded by default. For an explicit path or unexpected results, [check which
-file WezTerm loaded](../setup/TROUBLESHOOTING.md#find-the-active-file).
+Save one change at a time. Use the checks that match your edit.
+
+- [ ] Run `wezterm show-keys --lua` on the host. Look for your binding
+  in the intended table and check for errors. A disabled APP binding
+  should disappear from global `keys` but remain in the `wezterm` table.
+- [ ] [Reload](../../README.md#reload-configuration) or open a fresh window.
+  Expect **APP** with no errors. If the toggle changed, use the new key
+  once the file has reloaded.
+- [ ] **Remapped toggle** — press the new chord twice. For the example,
+  **Ctrl+Shift+F11** takes the badge from **APP** to **WEZ** and back.
+- [ ] **Remapped prefix** — in WEZ, press the new chord, release it and
+  press `p` within two seconds. The launcher opens. **Escape** dismisses it.
+- [ ] **Clipboard settings** — [test with harmless text](TERMINAL.md#clipboard).
+  In APP, only enabled host shortcuts should act. An application may
+  handle a released key itself. Both shortcuts should still work in WEZ.
+- [ ] **Custom shortcut** — try it in its intended mode. For the example
+  that clears scrollback, cancel the prompt with **Ctrl+C**. Earlier
+  output should still be available.
+
+If the result differs, [check which file loaded](../setup/TROUBLESHOOTING.md#find-the-active-file)
+and undo just your last edit before retrying.

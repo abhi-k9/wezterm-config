@@ -9,6 +9,16 @@ are optional.
 
 ## First five minutes
 
+[Install the configuration](docs/SETUP.md) first. Try these checks in a
+new window with the default shortcuts. To tick boxes as you go, open the
+[offline Workflows sheet](cheatsheets/README.md#open-the-sheets) in a browser.
+
+- [ ] Find **APP** on the bottom tab bar. If it’s missing, [check which file loaded](docs/setup/TROUBLESHOOTING.md#find-the-active-file).
+- [ ] Press **Ctrl+Shift+F12**. The badge changes to **WEZ**.
+- [ ] Press **Ctrl+Shift+T**. The profile picker opens. Press **Escape** to
+  dismiss it and check that the tab count stayed the same.
+- [ ] Press **Ctrl+Shift+F12** again. The badge returns to **APP**.
+
 | I want to… | Start here |
 | --- | --- |
 | Copy or paste | Copy a selection with **Ctrl+Shift+C**. Paste with **Ctrl+Shift+V**. On macOS use **Cmd+C** or **Cmd+V**. [Clipboard tips](docs/input/TERMINAL.md#clipboard) |
@@ -20,12 +30,14 @@ are optional.
 
 ## Reload configuration
 
-1. If the badge says **APP**, press **Ctrl+Shift+F12** to enter **WEZ**.
-2. Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The badge returns to **APP**.
-   Your tabs and running programs stay open.
-
 WezTerm watches the installed files for edits. After a Git pull,
 [install the updated shared file](docs/setup/APPLY.md) before reloading.
+
+- [ ] If the badge says **APP**, press **Ctrl+Shift+F12**. Wait for **WEZ**.
+- [ ] Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The badge returns to
+  **APP** and your tabs and programs stay open.
+- [ ] Try the setting you changed. If it has no effect or a warning appears,
+  [check the loaded configuration](docs/setup/TROUBLESHOOTING.md#the-keymap-check-failed).
 
 ## Personal settings
 

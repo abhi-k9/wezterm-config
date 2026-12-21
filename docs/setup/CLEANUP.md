@@ -30,8 +30,10 @@ Get-ChildItem -LiteralPath $HOME -Force |
 dir /a /b "%USERPROFILE%\.wezterm.lua*" "%USERPROFILE%\wezterm.local.lua*" "%USERPROFILE%\wezterm-config*"
 ```
 
-You may see only some of these names. Check the full path and contents
-before moving anything.
+- [ ] Match each listed name to the table below. Only files that exist
+  will appear. If you expected a file and it’s missing, [check the active path](TROUBLESHOOTING.md#find-the-active-file).
+- [ ] Open any backup you plan to keep. Check its contents against the
+  settings you want to recover. The random suffix doesn’t indicate age.
 
 | Item | Recommendation |
 | --- | --- |
@@ -49,11 +51,8 @@ history. A regular installed copy continues to work. If you launch with
 `--config-file` pointing into the checkout or link to it, change that
 [active path](TROUBLESHOOTING.md#find-the-active-file) first.
 
-Run the commands for your shell to check for edits, untracked and ignored
-files, stashes and local commits. Save anything you need outside the folder.
-In a clean checkout, expect just the branch line from `status` and no
-output from the other two commands. If Git reports an error or lists
-work you don't recognize, keep the folder until you've reviewed it.
+Run each line for your shell. If Git reports an error or lists work you
+don't recognize, keep the folder until you've reviewed it.
 
 **Bash, Zsh, Fish or PowerShell**
 
@@ -71,6 +70,14 @@ git -C "%USERPROFILE%\wezterm-config" stash list
 git -C "%USERPROFILE%\wezterm-config" log --oneline --branches --not --remotes
 ```
 
+- [ ] **Status** prints just the branch line, normally `## main...origin/main`.
+  Review any edits, `??` untracked files and `!!` ignored files. Stop if
+  HEAD is detached or the branch is ahead.
+- [ ] **Stash list** prints nothing. If it lists entries, save any work
+  you need outside the checkout before removing it.
+- [ ] **Log** prints nothing. Any listed commits are on local branches
+  and absent from your remote-tracking branches. Preserve them first.
+
 ## Remove only what you reviewed
 
 Use your file manager to move individual files or the reviewed checkout to
@@ -82,6 +89,13 @@ Trash or Recycle Bin. Leave them there until you've checked WezTerm again.
   show hidden files.
 - **macOS** — open Home in Finder with **Cmd+Shift+H**, then use **Cmd+Shift+.**
   to show hidden files.
+
+- [ ] Repeat the [file listing](#inspect-files-in-your-home-directory).
+  Only the items you selected should be gone. Check that your chosen
+  backups and any active files are still present.
+- [ ] Open WezTerm normally. If you kept this setup, [verify the launcher](APPLY.md#verify-the-result).
+  If you uninstalled it, [verify the restored setup](UNINSTALL.md#4-verify-the-result).
+  Restore anything missing from Trash or Recycle Bin before emptying it.
 
 Leave other WezTerm configuration and data directories alone. They may
 contain unrelated profiles and [command palette history](../input/TABS.md#restore-palette-history).

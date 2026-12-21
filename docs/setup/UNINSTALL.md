@@ -14,10 +14,12 @@ or [clean up backups](CLEANUP.md), see the separate steps.
 | Uninstall and go back to your old setup | Restore the backup from **before the first install**. |
 | Uninstall and use WezTerm defaults | Leave `.wezterm.lua` absent. Skip the restore step. |
 
-If you need a backup, [list the files](CLEANUP.md#inspect-files-in-your-home-directory)
-and identify the right `.wezterm.lua.backup-…` **before continuing**.
-Check the contents. The suffix is random and the date can reflect the
-original edit. Back up `wezterm.local.lua` separately if you edited it.
+- [ ] If restoring a backup, [list the files](CLEANUP.md#inspect-files-in-your-home-directory)
+  and open the chosen `.wezterm.lua.backup-…` **before continuing**. Check
+  that it contains the settings you want. The suffix is random and the
+  date can reflect the original edit.
+- [ ] If you edited `wezterm.local.lua`, save a separate copy outside Git
+  and open it to confirm it contains your private settings.
 
 ## 2. Set aside the current file
 
@@ -48,6 +50,11 @@ Rename-Item -LiteralPath "$HOME/.wezterm.lua" -NewName '.wezterm.lua.disabled'
 ren "%USERPROFILE%\.wezterm.lua" ".wezterm.lua.disabled"
 ```
 
+- [ ] [List the files again](CLEANUP.md#inspect-files-in-your-home-directory).
+  Expect `.wezterm.lua.disabled` (or your chosen name) and **no** file
+  named exactly `.wezterm.lua`. Your backup and private profile remain.
+  If both names are present, stop before restoring.
+
 To undo this step, rename the disabled file back to `.wezterm.lua` once
 the original name is free.
 
@@ -76,14 +83,22 @@ cp -i "$HOME/.wezterm.lua.backup-SUFFIX" "$HOME/.wezterm.lua"
 copy /-Y "%USERPROFILE%\.wezterm.lua.backup-SUFFIX" "%USERPROFILE%\.wezterm.lua"
 ```
 
+- [ ] Open the restored `.wezterm.lua`. Its settings should match the
+  chosen backup. Both the backup and the disabled copy should still exist.
+
 ## 4. Verify the result
 
-Open WezTerm normally. After a rollback, [check the badge and launcher](APPLY.md#verify-the-result).
-If that version needs older private settings, restore your saved profile.
-The checkout still contains the newer version.
+Open WezTerm normally and check the outcome for **your goal**.
 
-After uninstalling, expect your previous setup or WezTerm defaults. If the
-APP badge still appears, [check for another active file](TROUBLESHOOTING.md#find-the-active-file).
+- [ ] **Rollback** — [check the badge and launcher](APPLY.md#verify-the-result)
+  and try the setting you rolled back. Expect the earlier behavior. If
+  that version needs older private settings, restore your saved profile.
+  The checkout still contains the newer version.
+- [ ] **Previous setup** — look for a familiar setting from your backup,
+  such as its font or tab bar position. Check for startup errors.
+- [ ] **Defaults** — expect WezTerm’s default appearance without this
+  project’s APP badge. If it still appears, [check for another active file](TROUBLESHOOTING.md#find-the-active-file).
+
 Keep the disabled copy until you're satisfied. You can [reinstall from the
 checkout](APPLY.md) or [review leftover files](CLEANUP.md) at any time.
 
@@ -97,6 +112,10 @@ same installer or package manager that installed it.
 | Windows | Use **Settings → Apps → Installed apps → WezTerm → Uninstall**, or `winget uninstall --id wez.wezterm --exact` for WinGet. |
 | Linux | Remove the WezTerm package with your distribution's package manager. For an AppImage, move that file and any launcher you created for it to Trash. |
 | macOS | Run `brew uninstall --cask wezterm` for Homebrew. For a manual install, move `WezTerm.app` from Applications to Trash. |
+
+- [ ] Check the installed apps list, package manager or original download
+  location. The selected copy should be gone. If `wezterm --version` still
+  works in a new terminal, check for a second installation.
 
 App removal can leave settings and history behind. [Review personal files](CLEANUP.md)
 separately if you want to remove them.

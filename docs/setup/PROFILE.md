@@ -9,9 +9,12 @@ in `wezterm-config`. Keep personal paths and commands out of that checkout.
 
 ## Create the file once
 
-If your home directory already contains `wezterm.local.lua`, keep it and
-[edit that file](#edit-your-settings). Otherwise, copy the example using
-one of the following commands. All overrides start commented out.
+- [ ] [Find the active directory](TROUBLESHOOTING.md#find-the-active-file).
+  For these commands, it should be your home directory. If it already
+  contains `wezterm.local.lua`, keep it and [edit that file](#edit-your-settings).
+- [ ] Otherwise, copy the example using **one** block below. Bash, Zsh,
+  Fish and PowerShell normally finish silently. Command Prompt reports one
+  file copied. If asked to overwrite anything, answer `N`.
 
 **Bash, Zsh or Fish**
 
@@ -39,6 +42,10 @@ if (-not (Test-Path -LiteralPath $profilePath)) {
 if not exist "%USERPROFILE%\wezterm.local.lua" copy /-Y "%USERPROFILE%\wezterm-config\wezterm.local.lua" "%USERPROFILE%\wezterm.local.lua"
 ```
 
+- [ ] Open the copy beside the installed `.wezterm.lua`. The new file
+  contains `return function(config, wezterm, app_shortcuts, bindings)`
+  and commented examples. Your terminal appearance should still be unchanged.
+
 ## Edit your settings
 
 Use a text editor and save as UTF-8. A UTF-8 BOM is fine. Use the exact
@@ -46,8 +53,9 @@ name `wezterm.local.lua`. WezTerm ignores `wezterm.local.*.lua` variants
 and files ending in `.txt`.
 
 The file must return a function that changes `config` in place. If you
-copied the example, uncomment the two settings **inside** its existing
-function. A minimal standalone file looks like this.
+copied the example, remove the `--` before the two settings **inside**
+its existing function. Keep the function header and final `end`. Only
+use the complete block below if you are starting with an empty file.
 
 ```lua
 return function(config, wezterm)
@@ -61,8 +69,12 @@ and [remap the toggle or prefix](../input/CUSTOMIZE.md#remap-the-toggle-or-prefi
 Leave `default_prog` unset to keep the platform shell, or choose a program
 installed on this computer.
 
-[Reload](../../README.md#reload-configuration) after creating the file.
-WezTerm watches later edits. If it reports a Lua error, [check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
+- [ ] Save the file and [reload](../../README.md#reload-configuration).
+  The badge returns to **APP** without a Lua error. WezTerm watches later edits.
+- [ ] For the example above, open a fresh window. Text should be larger
+  than the shared 13-point default and the background should be opaque.
+  If the settings have no effect, [check the filename and directory](TROUBLESHOOTING.md#find-the-active-file).
+  If you see an error, [check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
 
 ## Add a launch profile
 
@@ -81,6 +93,11 @@ table.insert(config.launch_menu, {
 and `cwd` sets its starting directory. For a specific program, add `args`
 with the executable first and each argument in its own string.
 
-Reload, press **Ctrl+Shift+F12** to enter WEZ, then **Ctrl+Shift+T**
-(**Cmd+T** on macOS). Type **Home shell** and press **Enter**.
-If it's missing, [check which file loaded](TROUBLESHOOTING.md#find-the-active-file).
+- [ ] Save and reload. Press **Ctrl+Shift+F12** for **WEZ**, then
+  **Ctrl+Shift+T** (**Cmd+T** on macOS). Type **Home shell**. The picker
+  should show that entry. If it’s missing, [check which file loaded](TROUBLESHOOTING.md#find-the-active-file).
+- [ ] Select it and press **Enter**. A new tab opens with your local shell.
+- [ ] Check the starting directory with `pwd` in Bash, Zsh or Fish,
+  `Get-Location` in PowerShell or `cd` in Command Prompt. Expect your
+  home directory. If it differs, check `cwd` and any shell startup commands
+  that change directories.

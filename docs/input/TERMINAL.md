@@ -4,14 +4,19 @@
 
 ## Clipboard
 
-- **Copy visible text.** Drag to make a WezTerm selection, then press
-  **Ctrl+Shift+C** (**Cmd+C** on macOS). Hold **Shift** while dragging
-  if Zellij or Neovim captures the mouse.
-- **Paste from the host.** Focus the destination pane and press
-  **Ctrl+Shift+V** (**Cmd+V** on macOS). In Neovim, enter Insert mode first.
-- **Copy an editor selection.** Use the editor's clipboard provider or
-  Zellij's copy action for an inner selection. A WezTerm selection captures
-  the text as drawn, including any pane borders you select.
+For a safe test, run `echo sample-42` at a shell prompt. Use an empty
+scratch document for the first paste so you can check the contents safely.
+
+- [ ] Drag over the output. Only `sample-42` should be highlighted. Hold
+  **Shift** while dragging if Zellij or Neovim captures the mouse.
+- [ ] Press **Ctrl+Shift+C** (**Cmd+C** on macOS). Paste into the scratch
+  document. Expect exactly `sample-42` with no prompt or pane borders.
+- [ ] Focus a blank prompt in WezTerm and press **Ctrl+Shift+V** (**Cmd+V**
+  on macOS). The same text appears at the cursor. Clear it without pressing
+  Enter. For Neovim, enter Insert mode before pasting.
+
+For an inner selection, use the editor's clipboard provider or Zellij's
+copy action. A WezTerm selection captures the text as drawn.
 
 These host shortcuts work in APP by default. If you [disabled one](CUSTOMIZE.md#configure-app-extensions),
 switch to WEZ with **Ctrl+Shift+F12** to use it. Plain **Ctrl+C** can still
@@ -37,22 +42,26 @@ WezTerm history. Save important logs to a file.
 
 ### Search in WezTerm
 
-In WEZ, press **Ctrl+Shift+F** (**Cmd+F** on macOS). Search starts with
-the current selection if there is one. **Ctrl+U** clears the query.
-
-- **Ctrl+R** cycles through matching modes, including regular expressions.
-- **Ctrl+N** and **Ctrl+P** jump to the next and previous matches.
-- **Escape** closes search. **Ctrl+Shift+F12** closes it and returns to APP.
+- [ ] In WEZ, press **Ctrl+Shift+F** (**Cmd+F** on macOS). The search
+  field opens with the current selection, if any. **Ctrl+U** empties it.
+- [ ] Type a word visible in this pane. Matching text is highlighted.
+  If needed, **Ctrl+R** changes the matching mode, including regular expressions.
+- [ ] With multiple matches, press **Ctrl+N** and **Ctrl+P**. The active
+  match moves forward and back.
+- [ ] Press **Escape**. Search closes. Alternatively, **Ctrl+Shift+F12**
+  closes search and returns the badge to **APP**.
 
 ### Scroll in Zellij
 
 These keys assume [the companion config and default keymap](../INPUT.md#using-zellij-and-neovim).
 
-1. In APP, press **F12** if Zellij is Locked. From Normal, press **Ctrl+S**.
-2. Page with **Ctrl+B** and **Ctrl+F** or **PageUp** and **PageDown**.
-   Press `u` or `d` for half a page.
-3. **Ctrl+C** goes to the bottom and returns to Normal. **Escape** or
-   **Enter** also exits Scroll mode. Lock again with F12 for editor shortcuts.
+- [ ] In APP, focus an inner pane with more than one page of output.
+  Press **F12** if Locked. From Normal, press **Ctrl+S**. Zellij shows **Scroll**.
+- [ ] Page with **Ctrl+B** and **Ctrl+F** or **PageUp** and **PageDown**.
+  Only that pane’s history moves. Press `u` or `d` for half a page.
+- [ ] In Scroll mode, press **Ctrl+C**. The newest output reappears
+  and Zellij shows **Normal**. **Escape** or **Enter** also exit Scroll
+  mode. Lock again with F12 for editor shortcuts.
 
 ## Keyboard selection
 
@@ -68,6 +77,13 @@ copy mode. You can navigate output here without editing a command.
 | Start selecting | `v` for characters, `Shift+V` for lines, `Ctrl+V` for a block |
 | Finish | `y` copies and closes. `q` closes without copying. |
 
+To check keyboard selection, use the harmless text from the [clipboard test](#clipboard).
+
+- [ ] Move to the first character of `sample-42`. Press `v` and move
+  right to the final `2`. The highlight should cover just that text.
+- [ ] Press `y`. Copy mode closes. Paste into a scratch document and
+  check that you got `sample-42`. The original shell line should be unchanged.
+
 ## Editing a command line
 
 Stay in APP at a shell prompt to edit the command itself. If you prefer Vi
@@ -80,14 +96,29 @@ keys, choose the setting for your shell.
 | Fish | `fish_vi_key_bindings` |
 | PowerShell with PSReadLine | `Set-PSReadLineOption -EditMode Vi` |
 
-In Bash or Zsh, type `echo red green blue` without pressing Enter.
-Press **Escape**, then `0ww` to reach **green** and `dw` to delete it.
-Use `u` to undo, `d0` to delete to the start, `D` to delete to the end
-or `i` to resume typing. Word boundaries can vary by shell.
+### Try Vi editing in Bash or Zsh
 
-In **Command Prompt**, use **Ctrl+Left/Right** to move by word,
-**Ctrl+Home/End** to delete toward the start or end and **Escape** to
-clear the line. The Windows launch profile uses `cmd.exe /d`, which skips
+After enabling Vi editing, type `echo red green blue` **without pressing
+Enter**. Word boundaries and bindings can vary in other shells.
+
+- [ ] Press **Escape**, then `0ww` (zero, w, w). The cursor lands on
+  the `g` of `green`. Press `b` to move back to `red` and `w` to return.
+- [ ] Press `dw`. The line reads `echo red blue`. Press `u` to restore
+  `echo red green blue`.
+- [ ] Press `0ww` again, then `d0`. Only `green blue` remains. Press `u` to undo.
+- [ ] Press `0ww`, then `D`. Only `echo red` and the following space
+  remain. Press `i` to resume typing or **Ctrl+C** to discard the example.
+
+### Try plain Command Prompt
+
+- [ ] Type `echo red green blue` without pressing Enter. **Ctrl+Left**
+  moves to the start of `blue`. **Ctrl+Right** moves back to the end.
+- [ ] Press **Ctrl+Left**, then **Ctrl+Home**. Only `blue` remains.
+  Press **Escape** to clear the line.
+- [ ] Retype the example. Press **Ctrl+Left**, then **Ctrl+End**.
+  The line ends after `red green` and a space. **Escape** clears it.
+
+The Windows launch profile uses `cmd.exe /d`, which skips
 registry AutoRun hooks. For optional Vi editing with [Clink](https://chrisant996.github.io/clink/clink.html#init-file),
 add `set editing-mode vi` to its `.inputrc` and run `clink inject` with
 Clink on PATH.

@@ -48,9 +48,16 @@ minus and equals keys. macOS also accepts `Cmd+Shift+=` to increase the font.
 
 ## Prefix commands
 
-In **WEZ**, press **Ctrl+Shift+Space**, release it, then press one key
-within **two seconds**. The badge reads **WEZ · CMD** while waiting.
-For example, press the prefix, then `c` to open a tab without a picker.
+Try the prefix with the launcher first. This leaves your tabs unchanged.
+
+- [ ] Check the bottom badge. If it says **APP**, press **Ctrl+Shift+F12**
+  once. Wait for **WEZ**.
+- [ ] Press **Ctrl+Shift+Space** and release it. The badge briefly reads
+  **WEZ · CMD**. If it returns to WEZ before you choose a key, repeat the prefix.
+- [ ] Press `p` within **two seconds**. The launcher opens. Press **Escape**
+  to dismiss it. You should be back in **WEZ**.
+
+For each action below, press the prefix again and then the listed key.
 
 | Next key | Action |
 | --- | --- |
@@ -82,13 +89,16 @@ session inside a WezTerm pane has its own **inner** tabs and panes. The examples
 [companion Zellij config](https://github.com/abhi-k9/zellij-config) with the
 default keymap. Other presets can use different keys.
 
-1. Leave WezTerm in APP. Start Zellij and open Neovim in an inner pane.
-2. If Zellij shows **Normal**, press **F12** to lock it so editor shortcuts
-   reach Neovim. A single **Escape** leaves Insert mode.
-3. Press **F12** again for Zellij controls. In Normal, press **Ctrl+P**,
-   release, then **r** to split right or **d** to split below.
-4. For a WezTerm action, toggle **Ctrl+Shift+F12**. The Zellij lock stays
-   as you left it. Toggle back to APP when done.
+- [ ] In APP, start `zellij` and run `nvim` in an inner shell. The editor
+  opens inside Zellij and the bottom WezTerm badge still says **APP**.
+- [ ] If Zellij shows **Normal**, press **F12**. Zellij changes to
+  **Locked**. In Neovim press `i`, then **Escape** once. You should leave
+  Insert mode while Zellij stays locked.
+- [ ] Press **F12** again. Zellij shows **Normal**. Press **Ctrl+P**,
+  release, then **r** for right or **d** for below. A new shell appears
+  beside or below the editor in the same WezTerm tab.
+- [ ] Press **Ctrl+Shift+F12**. Only the outer badge changes to **WEZ**.
+  Press it again to restore **APP**. Zellij keeps its mode throughout.
 
 If a key goes to the wrong program, [check the mode, OS shortcuts and
 local bindings](setup/TROUBLESHOOTING.md#a-shell-window-effect-or-shortcut-is-unavailable).

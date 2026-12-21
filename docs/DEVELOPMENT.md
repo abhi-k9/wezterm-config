@@ -13,22 +13,32 @@ git clone https://github.com/abhi-k9/wezterm-config.git
 cd wezterm-config
 ```
 
-Inspect the key tables before opening a new window. These commands work
-in Bash, Zsh, Fish, PowerShell and Command Prompt.
+- [ ] Run `git status --short --branch`. A fresh clone shows only
+  `## main...origin/main`. In an existing checkout, note your branch and
+  any existing edits so you can preserve them.
+- [ ] Run the following command from the folder containing `.wezterm.lua`.
+  Look under `key_tables` for both `wezterm = {` and `wezterm_commands = {`.
+  Stop on any diagnostics. WezTerm can load defaults and still exit successfully.
 
 ```sh
 wezterm --config-file ./.wezterm.lua show-keys --lua
+```
+
+- [ ] Open a separate window. Expect **APP** on the bottom tab bar.
+  [Check the active file](setup/TROUBLESHOOTING.md#find-the-active-file)
+  in this window. Its path should point inside your checkout. That loads
+  the public example alongside the shared file, keeping your [installed
+  settings](setup/PROFILE.md) separate.
+
+```sh
 wezterm --config-file ./.wezterm.lua start --always-new-process
 ```
 
-Look for `wezterm` and `wezterm_commands` under `key_tables`. WezTerm can
-fall back to defaults and still exit successfully. Read any diagnostics.
-The explicit path loads the checkout's public example alongside the shared
-file. Your [installed settings](setup/PROFILE.md) stay separate.
-
-For a first experiment, change `config.font_size` in the checkout. Watch
-the test window reload. Close it and restore your original value before
-running the tests, which check the shared default.
+- [ ] For a first experiment, change `config.font_size` from `13.0` to
+  `16.0` in the checkout. Save it. Text in the test window should grow.
+- [ ] Restore just that value and save. The font returns to its original
+  size. Close the test window and check `git diff -- .wezterm.lua` to
+  confirm the experiment left no new edits.
 
 ## Where to make a change
 
@@ -72,8 +82,12 @@ flowchart TD
 
 ## Run the checks
 
-From the repository root, run `wezterm --config-file ./.wezterm.lua ls-fonts`
-to inspect fonts. Run the standard-library test suite with your Python 3 launcher.
+- [ ] From the repository root, run `wezterm --config-file ./.wezterm.lua ls-fonts`.
+  Check for **JetBrains Mono** under the primary font with the shared defaults.
+  Platform fallback fonts can differ.
+- [ ] Run the suite below with your Python 3 launcher. Expect a nonzero
+  test count followed by `OK`, with **no skipped tests**. If you see
+  `Ran 0 tests`, check that the current folder contains `tests/test_config.py`.
 
 | Platform | Command |
 | --- | --- |
@@ -93,17 +107,24 @@ eviction. It simulates OS branches and GUI events.
 Choose the checks relevant to your change. Use the actual keyboard and
 shell on each target platform.
 
-- Open two windows. Toggle WEZ in one. Check **Alt+Enter**, the launcher,
-  fonts, search and copy mode. Switching back to APP should dismiss copy
-  or search. The other window should still show APP.
-- [Copy and paste](input/TERMINAL.md#clipboard) harmless text in both modes.
-  Try disabling an APP extension in a test profile. WEZ should retain it.
-  Check plain **Ctrl+C** and **Ctrl+V** in the receiving program.
-- With Zellij and Neovim, try **F12** and **Escape**. Verify the editor
-  receives its keys and the inner and outer histories scroll independently.
-- Open **Rename tab** from the palette, type a title, trigger a config
-  reload and submit. Check the original tab. Repeat with **Ctrl+C** to
-  cancel, then with an empty title to reset it.
-- After a reload, check for APP and confirm any local launch entries
-  still appear in the WEZ picker. [Check the active file and OS shortcuts](setup/TROUBLESHOOTING.md)
+- [ ] **Window isolation.** Open two windows. Toggle WEZ in one. The
+  other window should still show APP. Press **Alt+Enter** twice to enter
+  and leave fullscreen in the focused window.
+- [ ] **Font controls.** In WEZ, press **Ctrl+Shift+=**, then **Ctrl+Shift+0**.
+  Text grows and then returns to the configured size.
+- [ ] **Overlays.** Try [search and copy mode](input/TERMINAL.md#find-earlier-output)
+  separately. From each, **Ctrl+Shift+F12** should close the overlay and
+  return to APP. Re-enter WEZ before the next check.
+- [ ] **Clipboard.** [Copy and paste](input/TERMINAL.md#clipboard) harmless
+  text in both modes. Disable an APP extension in a test profile. WEZ
+  should retain it. Plain **Ctrl+C** and **Ctrl+V** still reach the application.
+- [ ] **Nested applications.** [Try F12 and Escape](INPUT.md#using-zellij-and-neovim)
+  with Zellij and Neovim. The editor receives its keys. The inner and
+  outer histories [scroll independently](input/TERMINAL.md#find-earlier-output).
+- [ ] **Rename across reload.** In WEZ, choose **Rename tab** from the
+  palette. Type a title, press **Ctrl+Shift+R**, then submit. The original
+  tab should display that title. Re-enter WEZ and [check cancellation and reset](input/TABS.md#check-a-tab-rename).
+- [ ] **Reload.** Confirm the badge returns to APP. Re-enter WEZ and
+  press **Ctrl+Shift+T**. Profiles defined beside the tested configuration
+  should still appear. [Check the active file and OS shortcuts](setup/TROUBLESHOOTING.md)
   if the result differs.
