@@ -154,7 +154,7 @@ the arrow keys to highlight a match, then press Enter. Escape cancels.
 The picker lists entries from `config.launch_menu`. On Windows the shared
 config supplies **Command Prompt** and **Windows PowerShell**. On any platform,
 if the menu is empty after loading your local file, the picker offers
-**Default shell**. [Add a launch profile](SETUP.md#add-a-launch-profile)
+**Default shell**. [Add a launch profile](setup/PROFILE.md#add-a-launch-profile)
 
 For a tab with the default program in the current pane’s domain, press
 `Ctrl+Shift+Space`, release it, then press `c`. This opens the tab immediately.

@@ -1,0 +1,86 @@
+# Keep personal settings in a private profile
+
+[Setup](../SETUP.md) · [Update](UPDATE.md) · [Add a launch profile](#add-a-launch-profile)
+
+The shared configuration works without a private profile. To change fonts,
+shortcuts or the launch menu on one computer, edit `wezterm.local.lua`
+beside the **installed** `.wezterm.lua`. Git tracks the [public example](../../wezterm.local.lua)
+in `wezterm-config`. Keep personal paths and commands out of that checkout.
+
+## Create the file once
+
+If your home directory already contains `wezterm.local.lua`, keep it and
+[edit that file](#edit-your-settings). Otherwise, copy the example using
+one of the following commands. All overrides start commented out.
+
+**Bash, Zsh or Fish**
+
+```sh
+sh -c '
+profile="$HOME/wezterm.local.lua"
+if [ ! -e "$profile" ] && [ ! -L "$profile" ]; then
+    cp -n "$HOME/wezterm-config/wezterm.local.lua" "$profile"
+fi
+'
+```
+
+**PowerShell**
+
+```powershell
+$profilePath = Join-Path $HOME 'wezterm.local.lua'
+if (-not (Test-Path -LiteralPath $profilePath)) {
+    [IO.File]::Copy((Join-Path $HOME 'wezterm-config\wezterm.local.lua'), $profilePath)
+}
+```
+
+**Command Prompt**
+
+```bat
+if not exist "%USERPROFILE%\wezterm.local.lua" copy /-Y "%USERPROFILE%\wezterm-config\wezterm.local.lua" "%USERPROFILE%\wezterm.local.lua"
+```
+
+## Edit your settings
+
+Use a text editor and save as UTF-8. A UTF-8 BOM is fine. Use the exact
+name `wezterm.local.lua`. WezTerm ignores `wezterm.local.*.lua` variants
+and files ending in `.txt`.
+
+The file must return a function that changes `config` in place. If you
+copied the example, uncomment the two settings **inside** its existing
+function. A minimal standalone file looks like this.
+
+```lua
+return function(config, wezterm)
+  config.font_size = 16
+  config.window_background_opacity = 1.0
+end
+```
+
+The optional third and fourth arguments let you [configure APP shortcuts](../INPUT.md#configure-app-extensions)
+and [remap the toggle or prefix](../INPUT.md#remap-the-toggle-or-prefix).
+Leave `default_prog` unset to keep the platform shell, or choose a program
+installed on this computer.
+
+[Reload](../../README.md#reload-configuration) after creating the file.
+WezTerm watches later edits. If it reports a Lua error, [check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
+
+## Add a launch profile
+
+To open a local shell in your home directory, add this block **inside**
+the function, before its closing `end`. Appending preserves existing choices.
+
+```lua
+table.insert(config.launch_menu, {
+  label = 'Home shell',
+  domain = { DomainName = 'local' },
+  cwd = wezterm.home_dir,
+})
+```
+
+`label` is the searchable name. `domain` selects where the program runs
+and `cwd` sets its starting directory. For a specific program, add `args`
+with the executable first and each argument in its own string.
+
+Reload, press **Ctrl+Shift+F12** to enter WEZ, then **Ctrl+Shift+T**
+(**Cmd+T** on macOS). Type **Home shell** and press **Enter**.
+If it's missing, [check which file loaded](TROUBLESHOOTING.md#find-the-active-file).

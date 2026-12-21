@@ -4,7 +4,7 @@ A portable WezTerm setup for Linux, Windows, and macOS. The bottom tab bar
 shows **APP** while you work in your shell, Zellij, or Neovim. Press
 **Ctrl+Shift+F12** to switch to **WEZ** for terminal controls.
 
-[Windows](docs/SETUP.md#windows-powershell) · [Linux](docs/SETUP.md#linux) · [macOS](docs/SETUP.md#macos) · [Developer quick start](#developer-quick-start)
+[Install](docs/SETUP.md) · [Update](docs/setup/UPDATE.md) · [Personalize](docs/setup/PROFILE.md) · [Troubleshoot](docs/setup/TROUBLESHOOTING.md) · [Developer quick start](#developer-quick-start)
 
 ## Reload configuration
 
@@ -13,9 +13,8 @@ shows **APP** while you work in your shell, Zellij, or Neovim. Press
 2. Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The badge returns to **APP**.
    Your tabs and running programs stay open.
 
-WezTerm watches the installed files for edits. After a Git update, copy the
-shared file to the active location first. See [routine updates](docs/SETUP.md#routine-updates)
-or [troubleshooting](docs/SETUP.md#troubleshooting).
+WezTerm watches the installed files for edits. After a Git pull,
+[install the updated shared file](docs/setup/APPLY.md) before reloading.
 
 ## Offline cheatsheets
 
@@ -51,32 +50,21 @@ letter within two seconds. Toggle back to APP when you finish.
 | Find or repeat a command | `Ctrl+Shift+P` (macOS `Cmd+Shift+P`) | An empty search shows commands used through the palette first. Type to search all commands. |
 | Close the active tab | `Ctrl+Shift+W` (macOS `Cmd+W`) | Prompts before closing its live panes, even at an idle shell. Press `Y` to close or Escape to cancel. |
 
-To add a choice to the picker, see [Add a launch profile](docs/SETUP.md#add-a-launch-profile).
+To add a choice to the picker, see [Add a launch profile](docs/setup/PROFILE.md#add-a-launch-profile).
 For command ordering and history troubleshooting, see [Command palette and history](docs/INPUT.md#command-palette-and-history).
 
 ## Setup
 
-The [setup guide](docs/SETUP.md) walks through backup, installation and
-updates. The shared file uses the platform shell, bundled JetBrains Mono
-and Catppuccin Macchiato. Zellij and Neovim are optional.
+The [installation guide](docs/SETUP.md) covers Bash, Zsh, Fish, PowerShell
+and Command Prompt. The defaults use your platform shell, bundled JetBrains
+Mono and Catppuccin Macchiato. Zellij and Neovim are optional.
 
-### Keep machine-specific profiles local
+Keep your [private settings](docs/setup/PROFILE.md) beside the installed
+`.wezterm.lua`. The repository's [wezterm.local.lua](wezterm.local.lua) is a
+public example. [Updates](docs/setup/UPDATE.md) preserve the installed profile.
 
-The repository's [wezterm.local.lua](wezterm.local.lua) is a tracked, public
-example. Edit a [private copy](docs/SETUP.md#optional-private-profile) beside
-the installed `.wezterm.lua`. For example, to increase the font size and
-turn off transparency on one machine, use the following function.
-
-```lua
-return function(config, wezterm)
-  config.font_size = 16
-  config.window_background_opacity = 1.0
-end
-```
-
-The optional third and fourth arguments control [APP shortcuts](docs/INPUT.md#configure-app-extensions)
-and [toggle and prefix bindings](docs/INPUT.md#remap-the-toggle-or-prefix).
-[Reload](#reload-configuration) after creating the file.
+To undo changes, [roll back or uninstall](docs/setup/UNINSTALL.md).
+[Cleaning up backups and the checkout](docs/setup/CLEANUP.md) is optional.
 
 ## Daily use
 
