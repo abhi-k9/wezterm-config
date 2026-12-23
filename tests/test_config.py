@@ -187,6 +187,21 @@ class ConfigTests(unittest.TestCase):
         wez = wez_actions(result)
         self.assertEqual(wez[('W', 'CTRL|SHIFT')], {'CloseCurrentTab': {'confirm': True}})
 
+    def test_shift_tab_opens_the_fuzzy_tab_picker_only_in_wez(self):
+        for triple in PLATFORMS:
+            with self.subTest(triple=triple):
+                result = self.probe(triple=triple, scenario='palette')
+                picker = next(entry['action'] for entry in result['palette_entries']
+                              if entry['brief'] == 'Switch tab by name')
+                self.assertEqual(set(picker['ShowLauncherArgs']['flags'].split('|')),
+                                 {'FUZZY', 'TABS'})
+                wez = wez_actions(result)
+                self.assertEqual(wez[('Tab', 'SHIFT')], picker)
+                self.assertEqual(wez[('Tab', 'CTRL')], {'ActivateTabRelative': 1})
+                self.assertEqual(wez[('Tab', 'CTRL|SHIFT')], {'ActivateTabRelative': -1})
+                self.assertNotIn(('Tab', 'NONE'), wez)
+                self.assertFalse(any(entry['key'] == 'Tab' for entry in result['keys']))
+
     def test_new_tab_shortcut_opens_the_launch_profile_picker(self):
         for triple in PLATFORMS:
             with self.subTest(triple=triple):
