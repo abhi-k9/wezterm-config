@@ -23,6 +23,7 @@ new window with the default shortcuts. To tick boxes as you go, open the
 | --- | --- |
 | Copy or paste | Copy a selection with **Ctrl+Shift+C**. Paste with **Ctrl+Shift+V**. On macOS use **Cmd+C** or **Cmd+V**. [Clipboard tips](docs/input/TERMINAL.md#clipboard) |
 | Open a tab | In WEZ, **Ctrl+Shift+T** (**Cmd+T** on macOS) opens the profile picker. For the default shell, press **Ctrl+Shift+Space**, release, then **c**. [Tabs and workspaces](docs/input/TABS.md) |
+| [Switch tabs by name](docs/input/TABS.md#switch-tabs-by-name) | In WEZ, press **Shift+Tab**, type part of the title and press **Enter**. |
 | [Hide or show the bottom tab bar](docs/input/TABS.md#hide-or-show-the-bottom-tab-bar) | In WEZ, press **Ctrl+Shift+B**. Press it again to bring back the tabs and mode badge in this window. |
 | Split a pane or change focus | Use the [WEZ prefix commands](docs/INPUT.md#prefix-commands). |
 | Find earlier output | [Search and scroll](docs/input/TERMINAL.md#find-earlier-output) in the pane that produced it. |

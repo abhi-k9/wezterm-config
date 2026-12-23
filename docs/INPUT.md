@@ -34,6 +34,7 @@ also work here. Unassigned keys still reach the application.
 | New window | `Ctrl+Shift+N` | `Cmd+N` |
 | [Hide or show this window’s bottom tab bar and badge](input/TABS.md#hide-or-show-the-bottom-tab-bar) | `Ctrl+Shift+B` | |
 | Next or previous tab | `Ctrl+Tab` or `Ctrl+Shift+Tab` | |
+| [Switch tabs by name](input/TABS.md#switch-tabs-by-name) | `Shift+Tab` | |
 | First through eighth tab | `Ctrl+Shift+1` through `Ctrl+Shift+8` | `Cmd+1` through `Cmd+8` |
 | Last tab | `Ctrl+Shift+9` | `Cmd+9` |
 | [Close the active tab](input/TABS.md#closing-and-persistence) | `Ctrl+Shift+W` | `Cmd+W` |

@@ -115,6 +115,10 @@ local function open_launch_profile()
   return act.ShowLauncherArgs { flags = 'FUZZY|LAUNCH_MENU_ITEMS' }
 end
 
+local function switch_tab_by_name()
+  return act.ShowLauncherArgs { flags = 'FUZZY|TABS' }
+end
+
 -- Input routing: WezTerm -> Zellij -> Neovim --------------------------------
 -- APP is the default in each window and after a config reload. Fullscreen and
 -- the mode toggle are always reserved. Optional clipboard shortcuts below also
@@ -233,6 +237,7 @@ local wez_keys = {
   key('W', 'CTRL|SHIFT', act.CloseCurrentTab { confirm = true }),
   key('Tab', 'CTRL', act.ActivateTabRelative(1)),
   key('Tab', 'CTRL|SHIFT', act.ActivateTabRelative(-1)),
+  key('Tab', 'SHIFT', switch_tab_by_name()),
   key('PageUp', 'SHIFT', act.ScrollByPage(-1)),
   key('PageDown', 'SHIFT', act.ScrollByPage(1)),
 }
@@ -280,7 +285,7 @@ end
 -- Allocate the callback once, before any private callbacks, so prompts can
 -- survive reloads. Stable brief labels preserve WezTerm's palette history.
 local palette_entries = {
-  { brief = 'Switch tab by name', action = act.ShowLauncherArgs { flags = 'FUZZY|TABS' } },
+  { brief = 'Switch tab by name', action = switch_tab_by_name() },
   { brief = 'Switch workspace by name', action = act.ShowLauncherArgs { flags = 'FUZZY|WORKSPACES' } },
   { brief = 'Open launch profile', action = open_launch_profile() },
   {

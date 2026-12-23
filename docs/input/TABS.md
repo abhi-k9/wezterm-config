@@ -1,6 +1,6 @@
 # Tabs, panes and workspaces
 
-[Shortcuts](../INPUT.md) · [Open a tab](#open-a-tab) · [Command palette](#command-palette-and-history) · [Workspaces](#group-windows-by-project) · [Close or detach](#closing-and-persistence)
+[Shortcuts](../INPUT.md) · [Open a tab](#open-a-tab) · [Switch tabs](#switch-tabs-by-name) · [Command palette](#command-palette-and-history) · [Workspaces](#group-windows-by-project) · [Close or detach](#closing-and-persistence)
 
 Start in **WEZ**. If the bottom badge says APP, press **Ctrl+Shift+F12**.
 For a [prefix command](../INPUT.md#prefix-commands), press **Ctrl+Shift+Space**,
@@ -8,8 +8,8 @@ release it and press the next key within two seconds.
 
 ## Hide or show the bottom tab bar
 
-- [ ] In **WEZ**, press **Ctrl+Shift+B**. The tab bar and mode badge
-  disappear together. Your tabs stay open and **Ctrl+Tab** still works.
+- [ ] In **WEZ**, press **Ctrl+Shift+B**. Wait for the tab bar and mode
+  badge to disappear. Your tabs stay open and **Ctrl+Tab** still works.
 - [ ] Press **Ctrl+Shift+B** again. The bar returns with the **WEZ** badge.
   Other windows keep their own settings.
 
@@ -42,6 +42,15 @@ To try the profile picker without losing your place, note the current tab.
 - [ ] In WEZ, press **Ctrl+Shift+Tab**. The highlight moves to the
   previous tab in the bar. **Ctrl+Tab** takes you forward again.
 
+## Switch tabs by name
+
+In **WEZ**, press **Shift+Tab** to search open tabs, even with the bottom
+bar hidden. Start typing to filter the list. For example, `bld` matches
+a tab [named **Build logs**](#check-a-tab-rename). Use the arrows to
+highlight a match, then press **Enter** to switch or **Escape** to cancel.
+
+In **APP**, **Shift+Tab** goes to the application as usual.
+
 ## Command palette and history
 
 Press **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS). Type part of an
@@ -50,7 +59,8 @@ action name or leave the search empty to repeat a previous choice.
 | Search for | Result |
 | --- | --- |
 | **Rename tab** | Type a title and press Enter. Submit an empty title to restore automatic naming. |
-| **Switch tab by name** or **Switch workspace by name** | Filter the list by typing immediately. |
+| **Switch tab by name** | Open the same picker as `Shift+Tab`. |
+| **Switch workspace by name** | Filter workspaces by typing immediately. |
 | **Split pane to the left** or **Split pane above** | Open a pane in the current domain. The prefix splits place it right or below. |
 | **Open launch profile** | Open the same picker as `Ctrl+Shift+T`. |
 
