@@ -7,6 +7,7 @@
 | The app opens but `wezterm` fails in a shell | [Find the executable](#wezterm-command-not-found). |
 | A copy failed validation or shortcuts reverted to defaults | [Inspect the key tables](#the-keymap-check-failed). |
 | The appearance or private menu didn't change | [Find the active file](#find-the-active-file). |
+| The bottom tab bar and badge disappeared | In WEZ, press **Ctrl+Shift+B**. After a reload, [enter WEZ first](../input/TABS.md#hide-or-show-the-bottom-tab-bar). |
 | Reload or new tab sends input to the shell | Switch from APP to WEZ with **Ctrl+Shift+F12**, then [retry](../../README.md#reload-configuration). |
 | The picker only shows **Default shell** | The final menu is empty. [Add a profile](PROFILE.md#add-a-launch-profile) or check its platform and executable conditions. |
 | The palette forgets commands | [Restore the history folder](../input/TABS.md#restore-palette-history). |

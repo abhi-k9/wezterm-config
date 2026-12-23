@@ -154,6 +154,49 @@ local function toggle_actions()
   return actions
 end
 
+local function check_tab_bar()
+  local toggle = assert(callbacks['toggle-tab-bar'], 'missing tab bar handler')
+  local pane = {}
+  local function new_window(overrides, clears_stack)
+    local active = 'wezterm'
+    return {
+      get_config_overrides = function() return overrides end,
+      effective_config = function()
+        local enabled = overrides and overrides.enable_tab_bar
+        if enabled == nil then enabled = config.enable_tab_bar end
+        return { enable_tab_bar = enabled }
+      end,
+      set_config_overrides = function(_, value)
+        overrides = value
+        -- The minimum supported release clears the stack on an override.
+        if clears_stack then active = nil end
+      end,
+      active_key_table = function() return active end,
+      perform_action = function(_, action, target)
+        assert(not active and target == pane, 'unexpected key table activation')
+        local entry = action.ActivateKeyTable
+        assert(entry.name == 'wezterm' and not entry.one_shot, 'expected persistent WEZ')
+        active = entry.name
+      end,
+    }
+  end
+
+  local first = new_window(nil, true)
+  local second = new_window({ enable_tab_bar = false, font_size = 17 }, false)
+  local initial = config.enable_tab_bar
+  toggle(first, pane)
+  assert(first:effective_config().enable_tab_bar == (not initial), 'first toggle had no effect')
+  assert(first:active_key_table() == 'wezterm', 'lost WEZ after applying overrides')
+  toggle(second, pane)
+  assert(second:effective_config().enable_tab_bar, 'ignored existing hidden override')
+  assert(second:get_config_overrides().font_size == 17, 'lost unrelated override')
+  assert(first:effective_config().enable_tab_bar == (not initial), 'changed another window')
+  toggle(first, pane)
+  assert(first:effective_config().enable_tab_bar == initial, 'second toggle must restore bar state')
+  assert(first:active_key_table() == 'wezterm', 'lost WEZ on second toggle')
+  assert(config.enable_tab_bar == initial, 'changed the default for new windows')
+end
+
 local function check_rename()
   local palette = assert(callbacks['augment-command-palette'])
   local initial_count = registrations
@@ -203,6 +246,9 @@ local function inspect_config()
   }
   if scenario == 'badges' then
     check_badges()
+  elseif scenario == 'tab_bar' then
+    check_tab_bar()
+    result.enable_tab_bar = config.enable_tab_bar
   elseif scenario == 'toggle' then
     result.toggle_actions = toggle_actions()
   elseif scenario == 'rename' then

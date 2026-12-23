@@ -46,7 +46,16 @@ bindings.prefix.mods = 'CTRL|ALT'
 ```
 
 Change `key` or `mods` in place to preserve the action. The prefix key
-is a literal space (`' '`). Keep the bottom tab bar visible.
+is a literal space (`' '`).
+
+## Remap the tab bar shortcut
+
+This line changes the [bottom tab bar shortcut](TABS.md#hide-or-show-the-bottom-tab-bar)
+from **Ctrl+Shift+B** to **Ctrl+Shift+G** in WEZ. Add it inside your profile function.
+
+```lua
+bindings.tab_bar.key = 'G'
+```
 
 ## Custom shortcuts
 
@@ -80,6 +89,8 @@ Save one change at a time. Use the checks that match your edit.
   **Ctrl+Shift+F11** takes the badge from **APP** to **WEZ** and back.
 - [ ] **Remapped prefix** — in WEZ, press the new chord, release it and
   press `p` within two seconds. The launcher opens. **Escape** dismisses it.
+- [ ] **Tab bar** — in WEZ, press the new shortcut twice. The bar and
+  badge disappear and then return with **WEZ** still active.
 - [ ] **Clipboard settings** — [test with harmless text](TERMINAL.md#clipboard).
   In APP, only enabled host shortcuts should act. An application may
   handle a released key itself. Both shortcuts should still work in WEZ.

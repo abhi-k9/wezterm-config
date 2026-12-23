@@ -72,6 +72,10 @@ flowchart TD
   Unmatched keys fall through to lower tables, global bindings and finally
   the terminal application. Reload clears the stack. The toggle also closes
   copy and search when returning to APP.
+- **Tab bar.** The WEZ event `toggle-tab-bar` flips the effective
+  `enable_tab_bar` setting for one window and preserves its other overrides.
+  Applying overrides clears the key stack on WezTerm 20240203, so the
+  handler restores WEZ if needed. A regular reload still returns to APP.
 - **Badge.** The 200 ms status callback caches formatted text for up to
   64 windows. Reloads and per-window overrides refresh the affected entry.
   Keep calling `set_left_status` even for unchanged text so the minimum
@@ -99,8 +103,8 @@ If the WezTerm tests report `skipped`, put `wezterm` on PATH or set
 tests the minimum supported release on pull requests and pushes to `main`.
 
 The suite uses WezTerm's Lua API to check for shortcut collisions and
-test profile errors, clipboard switches, palette callbacks and badge cache
-eviction. It simulates OS branches and GUI events.
+test profile errors, clipboard switches, tab bar visibility, palette callbacks
+and badge cache eviction. It simulates OS branches and GUI events.
 
 ## Verify on each machine
 
@@ -110,6 +114,9 @@ shell on each target platform.
 - [ ] **Window isolation.** Open two windows. Toggle WEZ in one. The
   other window should still show APP. Press **Alt+Enter** twice to enter
   and leave fullscreen in the focused window.
+- [ ] **Tab bar.** In WEZ, press **Ctrl+Shift+B**. Only this window loses
+  its bottom bar and badge. Press it again and check for **WEZ**.
+  [Try restoring the bar after a reload](input/TABS.md#hide-or-show-the-bottom-tab-bar).
 - [ ] **Font controls.** In WEZ, press **Ctrl+Shift+=**, then **Ctrl+Shift+0**.
   Text grows and then returns to the configured size.
 - [ ] **Overlays.** Try [search and copy mode](input/TERMINAL.md#find-earlier-output)

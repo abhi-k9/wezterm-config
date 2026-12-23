@@ -6,6 +6,18 @@ Start in **WEZ**. If the bottom badge says APP, press **Ctrl+Shift+F12**.
 For a [prefix command](../INPUT.md#prefix-commands), press **Ctrl+Shift+Space**,
 release it and press the next key within two seconds.
 
+## Hide or show the bottom tab bar
+
+- [ ] In **WEZ**, press **Ctrl+Shift+B**. The tab bar and mode badge
+  disappear together. Your tabs stay open and **Ctrl+Tab** still works.
+- [ ] Press **Ctrl+Shift+B** again. The bar returns with the **WEZ** badge.
+  Other windows keep their own settings.
+
+The bar stays hidden across mode changes and configuration reloads.
+After a reload you’re in **APP**, where the shortcut goes to the application.
+Press **Ctrl+Shift+F12** to enter WEZ, then **Ctrl+Shift+B** to show the bar.
+New windows show it by default. You can [remap the shortcut](CUSTOMIZE.md#remap-the-tab-bar-shortcut).
+
 ## Open a tab
 
 | What you need | In WEZ |
