@@ -39,7 +39,7 @@ def resolved_tables(output):
 
 def wez_actions(result):
     """Index configured WEZ actions by chord before WezTerm normalizes them."""
-    return {(entry['key'], entry['mods']): entry['action']
+    return {(entry['key'], entry.get('mods', 'NONE')): entry['action']
             for entry in result['key_tables']['wezterm']}
 
 
@@ -130,6 +130,23 @@ class ConfigTests(unittest.TestCase):
     def test_badge_cache_polling_reload_and_eviction(self):
         self.probe(scenario='badges')
 
+    def test_tab_bar_toggle_is_wez_only_on_all_platforms(self):
+        for triple in PLATFORMS:
+            with self.subTest(triple=triple):
+                result = self.probe(triple=triple, scenario='tab_bar')
+                self.assertIs(result['enable_tab_bar'], True)
+                self.assertEqual(wez_actions(result)[('B', 'CTRL|SHIFT')],
+                                 {'EmitEvent': 'toggle-tab-bar'})
+                tables = [name for name, rows in result['resolved'].items()
+                          for row in rows if 'toggle-tab-bar' in row]
+                self.assertEqual(tables, ['wezterm'])
+
+    def test_tab_bar_toggle_respects_hidden_profile_default(self):
+        result = self.probe(scenario='tab_bar', local='''return function(config)
+          config.enable_tab_bar = false
+        end''')
+        self.assertIs(result['enable_tab_bar'], False)
+
     def test_rename_submission_cancellation_reset_and_callback_reuse(self):
         first = self.probe(scenario='rename')
         # A dialog opened before reload still sends the original event ID.
@@ -199,6 +216,7 @@ class ConfigTests(unittest.TestCase):
           bindings.toggle.key = 'F11'
           bindings.toggle.mods = 'CTRL|ALT'
           bindings.prefix.mods = 'CTRL|ALT'
+          bindings.tab_bar.key = 'G'
         end''')
         toggles = [entry for entry in result['keys']
                    if entry['action'] == {'EmitEvent': 'toggle-input-mode'}]
@@ -206,6 +224,9 @@ class ConfigTests(unittest.TestCase):
         prefix = next(entry for entry in result['key_tables']['wezterm'] if entry['key'] == ' ')
         self.assertEqual(prefix['mods'], 'CTRL|ALT')
         self.assertEqual(prefix['action']['ActivateKeyTable']['name'], 'wezterm_commands')
+        wez = wez_actions(result)
+        self.assertEqual(wez[('G', 'CTRL|SHIFT')], {'EmitEvent': 'toggle-tab-bar'})
+        self.assertNotIn(('B', 'CTRL|SHIFT'), wez)
 
     def test_legacy_overrides_cannot_silently_break_app_mode(self):
         self.probe(local='''return function(config)

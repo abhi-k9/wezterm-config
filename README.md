@@ -23,6 +23,7 @@ new window with the default shortcuts. To tick boxes as you go, open the
 | --- | --- |
 | Copy or paste | Copy a selection with **Ctrl+Shift+C**. Paste with **Ctrl+Shift+V**. On macOS use **Cmd+C** or **Cmd+V**. [Clipboard tips](docs/input/TERMINAL.md#clipboard) |
 | Open a tab | In WEZ, **Ctrl+Shift+T** (**Cmd+T** on macOS) opens the profile picker. For the default shell, press **Ctrl+Shift+Space**, release, then **c**. [Tabs and workspaces](docs/input/TABS.md) |
+| [Hide or show the bottom tab bar](docs/input/TABS.md#hide-or-show-the-bottom-tab-bar) | In WEZ, press **Ctrl+Shift+B**. Press it again to bring back the tabs and mode badge in this window. |
 | Split a pane or change focus | Use the [WEZ prefix commands](docs/INPUT.md#prefix-commands). |
 | Find earlier output | [Search and scroll](docs/input/TERMINAL.md#find-earlier-output) in the pane that produced it. |
 | Use Zellij and Neovim | [Choose which program receives a key](docs/INPUT.md#using-zellij-and-neovim). |
@@ -34,8 +35,8 @@ WezTerm watches the installed files for edits. After a Git pull,
 [install the updated shared file](docs/setup/APPLY.md) before reloading.
 
 - [ ] If the badge says **APP**, press **Ctrl+Shift+F12**. Wait for **WEZ**.
-- [ ] Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The badge returns to
-  **APP** and your tabs and programs stay open.
+- [ ] Press **Ctrl+Shift+R** (**Cmd+R** on macOS). The window returns to
+  **APP** and your tabs and programs stay open. A hidden bar stays hidden.
 - [ ] Try the setting you changed. If it has no effect or a warning appears,
   [check the loaded configuration](docs/setup/TROUBLESHOOTING.md#the-keymap-check-failed).
 

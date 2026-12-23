@@ -32,6 +32,7 @@ also work here. Unassigned keys still reach the application.
 | --- | --- | --- |
 | [Open a tab with a profile](input/TABS.md#open-a-tab) | `Ctrl+Shift+T` | `Cmd+T` |
 | New window | `Ctrl+Shift+N` | `Cmd+N` |
+| [Hide or show this window’s bottom tab bar and badge](input/TABS.md#hide-or-show-the-bottom-tab-bar) | `Ctrl+Shift+B` | |
 | Next or previous tab | `Ctrl+Tab` or `Ctrl+Shift+Tab` | |
 | First through eighth tab | `Ctrl+Shift+1` through `Ctrl+Shift+8` | `Cmd+1` through `Cmd+8` |
 | Last tab | `Ctrl+Shift+9` | `Cmd+9` |

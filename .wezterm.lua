@@ -64,7 +64,7 @@ config.hide_mouse_cursor_when_typing = true
 config.enable_tab_bar = true
 config.hide_tab_bar_if_only_one_tab = false
 config.tab_bar_at_bottom = true
-config.use_fancy_tab_bar = false -- Retro bar; keep visible for the APP/WEZ badge.
+config.use_fancy_tab_bar = false -- Retro bar with the APP/WEZ badge.
 config.show_new_tab_button_in_tab_bar = true
 config.tab_max_width = 24 -- Maximum title width in cells for the retro tab bar.
 config.tab_and_split_indices_are_zero_based = true -- First tab displays as 0.
@@ -164,6 +164,13 @@ end
 -- through to the global fullscreen, toggle, and enabled APP clipboard shortcuts.
 -- Clearing the stack also exits a pending command prefix. CopyMode Close is
 -- harmless outside the copy/search UI and releases that UI when returning APP.
+local function activate_wez(window, pane)
+  window:perform_action(act.ActivateKeyTable {
+    name = 'wezterm', one_shot = false, until_unknown = false,
+    prevent_fallback = false,
+  }, pane)
+end
+
 wezterm.on('toggle-input-mode', function(window, pane)
   if window:active_key_table() then
     window:perform_action(act.Multiple {
@@ -171,10 +178,19 @@ wezterm.on('toggle-input-mode', function(window, pane)
       act.ClearKeyTableStack,
     }, pane)
   else
-    window:perform_action(act.ActivateKeyTable {
-      name = 'wezterm', one_shot = false, until_unknown = false,
-      prevent_fallback = false,
-    }, pane)
+    activate_wez(window, pane)
+  end
+end)
+
+-- The retro bar and its badge share one window setting. Keep other overrides.
+wezterm.on('toggle-tab-bar', function(window, pane)
+  local overrides = window:get_config_overrides() or {}
+  overrides.enable_tab_bar = not window:effective_config().enable_tab_bar
+  window:set_config_overrides(overrides)
+  -- WezTerm 20240203 clears the key stack when applying overrides. Stay in
+  -- WEZ so the same shortcut works again while the badge is hidden.
+  if not window:active_key_table() then
+    activate_wez(window, pane)
   end
 end)
 
@@ -182,6 +198,7 @@ end)
 -- the key and modifiers by name, even if it also inserts other shortcuts.
 local bindings = {
   toggle = key('F12', 'CTRL|SHIFT', act.EmitEvent 'toggle-input-mode'),
+  tab_bar = key('B', 'CTRL|SHIFT', act.EmitEvent 'toggle-tab-bar'),
   -- A literal space matches the mapped character across keyboard backends.
   prefix = key(' ', 'CTRL|SHIFT', act.ActivateKeyTable {
     -- one_shot consumes one command. Allow modifier presses for | and ?.
@@ -201,6 +218,7 @@ config.keys = {
 -- Unmatched keys fall through to the application; WEZ is not a typing lock.
 local wez_keys = {
   bindings.prefix,
+  bindings.tab_bar,
   key('F', 'CTRL|SHIFT', act.Search 'CurrentSelectionOrEmptyString'),
   key('P', 'CTRL|SHIFT', act.ActivateCommandPalette),
   key('R', 'CTRL|SHIFT', act.ReloadConfiguration),

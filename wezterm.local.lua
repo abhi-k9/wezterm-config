@@ -39,6 +39,8 @@ return function(config, wezterm, app_shortcuts, bindings)
   -- Ctrl+Alt+Space would start a command in WEZ. Use a literal space.
   -- bindings.prefix.key = ' '
   -- bindings.prefix.mods = 'CTRL|ALT'
+  -- Use Ctrl+Shift+G instead of Ctrl+Shift+B for the bottom tab bar in WEZ.
+  -- bindings.tab_bar.key = 'G'
 
   -- Shells ------------------------------------------------------------------
   -- Leave default_prog unset to use WezTerm's platform default. If overriding
