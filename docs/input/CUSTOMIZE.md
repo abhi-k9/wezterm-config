@@ -65,6 +65,11 @@ bindings.tab_bar.key = 'G'
 | `config.key_tables.wezterm_commands` | After the WEZ prefix. Choose an unused [command key](../INPUT.md#prefix-commands). |
 | `config.keys` | Globally, including APP. A matching active table can take priority. |
 
+**Show WEZ shortcuts** and the **CMD** hints use the keys and modifiers
+of the shared bindings after your profile runs. Edit a binding in place
+to keep its label in sync. The reference describes the shared actions.
+It cannot detect new, replaced or removed bindings or changes to actions.
+
 The [public example](../../wezterm.local.lua) includes an optional WEZ
 shortcut that asks you to type `clear` before erasing scrollback. That
 confirmation protects only the new shortcut. The built-in **Clear scrollback**

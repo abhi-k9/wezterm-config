@@ -3,7 +3,7 @@
 --
 -- Edit these tables in place. The shared config fills an empty menu and
 -- applies the APP clipboard settings after this function returns.
-return function(config, wezterm, app_shortcuts, bindings)
+return function(config, wezterm, app_shortcuts, bindings, ui)
   -- Appearance --------------------------------------------------------------
   -- Uncomment a setting in the installed copy to replace the shared value.
   -- Font size is in points; opacity 1.0 is opaque (no compositor required).
@@ -14,6 +14,13 @@ return function(config, wezterm, app_shortcuts, bindings)
   -- config.colors = { foreground = '#ffffff', background = '#000000' }
   -- config.window_background_opacity = 1.0
   -- config.inactive_pane_hsb = { saturation = 1.0, brightness = 0.95 }
+
+  -- Optional UI formatters -------------------------------------------------
+  -- Keep the command hints but hide the workspace. The right side is cached
+  -- until one of its inputs changes. See docs/setup/PROFILE.md for titles.
+  -- ui.right_status = function(mode, workspace, available, default)
+  --   return mode == 'CMD' and default or ''
+  -- end
 
   -- Input routing ----------------------------------------------------------
   -- APP always reserves fullscreen and the mode toggle. Copy/paste extensions

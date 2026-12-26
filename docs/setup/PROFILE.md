@@ -1,6 +1,6 @@
 # Keep personal settings in a private profile
 
-[Setup](../SETUP.md) · [Update](UPDATE.md) · [High contrast](#use-higher-contrast) · [Add a launch profile](#add-a-launch-profile)
+[Setup](../SETUP.md) · [Update](UPDATE.md) · [High contrast](#use-higher-contrast) · [Titles and status](#customize-titles-and-status) · [Add a launch profile](#add-a-launch-profile)
 
 The shared configuration works without a private profile. To change fonts,
 shortcuts or the launch menu on one computer, edit `wezterm.local.lua`
@@ -44,7 +44,7 @@ if not exist "%USERPROFILE%\wezterm.local.lua" copy /-Y "%USERPROFILE%\wezterm-c
 ```
 
 - [ ] Open the copy beside the installed `.wezterm.lua`. The new file
-  contains `return function(config, wezterm, app_shortcuts, bindings)`
+  contains `return function(config, wezterm, app_shortcuts, bindings, ui)`
   and commented examples. Your terminal appearance should still be unchanged.
 
 ## Edit your settings
@@ -93,6 +93,39 @@ config.inactive_pane_hsb = { saturation = 1.0, brightness = 0.95 }
 The mode labels remain readable without relying on color. Programs that set
 their own colors may also need a theme change. Comment the lines out again
 to restore the shared settings.
+
+## Customize titles and status
+
+The optional fifth argument, `ui`, lets you replace one formatter at a time.
+Existing profiles work unchanged. To hide the workspace label and keep the
+command hints, uncomment this block in the [example](../../wezterm.local.lua).
+If you use an older profile, add the missing arguments to its function header
+in the order shown [above](#create-the-file-once).
+
+```lua
+ui.right_status = function(mode, workspace, available, default)
+  return mode == 'CMD' and default or ''
+end
+```
+
+[Reload](../../README.md#reload-configuration) in a named workspace. In a
+wide window with one tab, start the WEZ prefix. Expect hints during **CMD**
+and a blank right side when the prefix expires. Remove the block to restore
+the workspace label.
+
+| Optional function on `ui` | What it controls |
+| --- | --- |
+| `right_status(mode, workspace, available, default)` | Right side of the bar. `mode` is the badge text, `workspace` is `nil` for the default workspace and `available` is the cell budget. Return the default text, an empty string or your own plain text. The config removes control characters and clips the result. |
+| `tab_title(tab, tabs, panes, effective, hover, max_width)` | Complete visible tab label. Include any numbering and fit the label to `max_width` cells. |
+| `window_title(tab, pane, tabs, panes, effective)` | Native window title, even when the bar is hidden. Include a mode indicator yourself if needed. Returning `nil` uses WezTerm’s native title. |
+
+Keep these functions quick and use only their inputs. The right side can
+be reused until the mode, workspace, width or tab count changes. Both
+title functions run synchronously with WezTerm’s event arguments. Avoid
+I/O and asynchronous calls. For custom titles, use trusted text or remove
+control characters from application input. Formatting a title leaves the
+actual tab name and [Shift+Tab search](../input/TABS.md#switch-tabs-by-name)
+unchanged.
 
 ## Add a launch profile
 

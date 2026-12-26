@@ -1,6 +1,6 @@
 # Developer quick start
 
-[Home](../README.md) · [How the config loads](#how-the-config-loads) · [Automated checks](#run-the-checks) · [Manual checks](#verify-on-each-machine)
+[Home](../README.md) · [How the config loads](#how-the-config-loads) · [Automated checks](#run-the-checks) · [Performance](development/PERFORMANCE.md) · [Manual checks](#verify-on-each-machine)
 
 ## Try the checkout
 
@@ -55,7 +55,8 @@ wezterm --config-file ./.wezterm.lua start --always-new-process
 ```mermaid
 flowchart TD
   Shared["Build shared defaults and key tables"] --> Local["Apply adjacent wezterm.local.lua if present"]
-  Local --> Final["Fill an empty launch menu and validate shortcut options"]
+  Local --> Help["Validate formatters and build help and hints"]
+  Help --> Final["Fill an empty launch menu and validate shortcut options"]
   Final --> Global["Prepend enabled APP clipboard defaults"]
   Global --> APP["Start in APP"]
   APP -->|Ctrl+Shift+F12| WEZ["WEZ controls"]
@@ -76,17 +77,20 @@ flowchart TD
   `enable_tab_bar` setting for one window and preserves its other overrides.
   Applying overrides clears the key stack on WezTerm 20240203, so the
   handler restores WEZ if needed. A regular reload still returns to APP.
-- **Mode and layout.** The 200 ms status callback caches the palette and
-  mode for up to 64 windows. Keep calling `set_left_status` even for unchanged
-  text so the minimum release schedules the next poll. The right side shows
-  hints or a workspace if they fit. Both title formatters run synchronously.
-  They read the cached mode, including during an override, because querying
-  the key table directly would yield on the GUI thread.
+- **Mode and layout.** `update_status` reads the mode every 200 ms.
+  Keep the left status call on every poll so WezTerm 20240203 schedules
+  the next one. `update_layout` reuses the right side and tab width budget
+  when inputs match. Both title formatters run synchronously and read the
+  last known mode. Use [profile formatters](setup/PROFILE.md#customize-titles-and-status)
+  for private changes.
 - **Tab names.** `tab_name` serves both the bar and the fuzzy selector.
-  The built-in launcher cannot see formatted bar titles. The selector
-  keeps tab IDs so reordering or closing tabs cannot redirect a choice.
-- **Shortcuts.** When changing a binding, check `show-wez-shortcuts`, the
-  prefix hints and the [offline keymap](../cheatsheets/wezterm-keymap.html).
+  Cache only the full bar name and its width. Index, padding and clipping
+  depend on the current frame. The selector reads live names and keeps
+  tab IDs so reordering or closing tabs cannot redirect a choice.
+- **Shortcuts.** `key` associates shared bindings with help groups.
+  `build_reference` builds the selector and measures CMD hints once after
+  private edits. When changing a binding, check its group and description
+  and update the [offline keymap](../cheatsheets/wezterm-keymap.html).
 - **Rename prompt.** The callback is registered once before private callbacks.
   It finds the tab through the original pane when the user submits. A closed
   pane or canceled prompt leaves other tabs alone.
@@ -112,7 +116,10 @@ Changes limited to Markdown and offline sheets skip that job.
 
 The suite uses WezTerm's Lua API to check for shortcut collisions and
 test profile errors, clipboard switches, tab and window titles, layout,
-palette callbacks, high contrast and badge cache eviction. It simulates OS branches and GUI events.
+palette callbacks and high contrast. It simulates OS branches and GUI events.
+[Status tests](../tests/status.lua) check cache eviction and count operations
+on repeated polls. For changes to these callbacks, [run the benchmark](development/PERFORMANCE.md)
+and compare both time and memory.
 
 ## Verify on each machine
 
@@ -124,7 +131,9 @@ shell on each target platform.
   and leave fullscreen in the focused window.
 - [ ] **Tab bar.** In WEZ, press **Ctrl+Shift+B**. Only this window loses
   its bottom bar and badge. Look for **[WEZ]** in the window title. Press
-  the shortcut again and check for **WEZ** on the bar.
+  **Ctrl+Shift+Space** and leave the keyboard alone. The title should show
+  **[CMD]** and return to **[WEZ]** after two seconds. Press **Ctrl+Shift+B**
+  again and check for **WEZ** on the bar.
   [Try restoring the bar after a reload](input/TABS.md#hide-or-show-the-bottom-tab-bar).
 - [ ] **Layout.** In a [named workspace](input/TABS.md#group-windows-by-project),
   start the prefix. Check that **CMD**, hints and tab 0 appear. Wait two
