@@ -56,8 +56,12 @@ class KeymapOutputTests(unittest.TestCase):
         self.assertEqual(len(rows['wezterm_commands']), 1)
 
 
-@unittest.skipUnless(WEZTERM, 'Install WezTerm or set WEZTERM_BIN to its executable')
 class ConfigTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not WEZTERM or not shutil.which(WEZTERM):
+            raise RuntimeError('Install WezTerm or set WEZTERM_BIN to its executable')
+
     def probe(self, *, triple='x86_64-unknown-linux-gnu', local=None,
               expected_error=None, scenario=''):
         """Load the shared config and an optional private profile in WezTerm.
@@ -130,6 +134,21 @@ class ConfigTests(unittest.TestCase):
     def test_badge_cache_polling_reload_and_eviction(self):
         self.probe(scenario='badges')
 
+    def test_status_layout_workspace_and_mode_aware_titles(self):
+        self.probe(scenario='layout')
+
+    def test_tab_names_search_selection_and_cancellation(self):
+        for triple in PLATFORMS:
+            with self.subTest(triple=triple):
+                self.probe(triple=triple, scenario='selector')
+
+    def test_help_and_bar_palette_commands_respect_remapping(self):
+        self.probe(scenario='help', local='''return function(config, w, options, bindings)
+          bindings.toggle.key = 'F11'
+          bindings.tab_bar.key = 'G'
+          bindings.prefix.mods = 'CTRL|ALT'
+        end''')
+
     def test_tab_bar_toggle_is_wez_only_on_all_platforms(self):
         for triple in PLATFORMS:
             with self.subTest(triple=triple):
@@ -193,8 +212,7 @@ class ConfigTests(unittest.TestCase):
                 result = self.probe(triple=triple, scenario='palette')
                 picker = next(entry['action'] for entry in result['palette_entries']
                               if entry['brief'] == 'Switch tab by name')
-                self.assertEqual(set(picker['ShowLauncherArgs']['flags'].split('|')),
-                                 {'FUZZY', 'TABS'})
+                self.assertEqual(picker, {'EmitEvent': 'switch-tab-by-name'})
                 wez = wez_actions(result)
                 self.assertEqual(wez[('Tab', 'SHIFT')], picker)
                 self.assertEqual(wez[('Tab', 'CTRL')], {'ActivateTabRelative': 1})
@@ -223,6 +241,15 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(result['font_size'], 13)
                 self.assertIs(result['default_prog'], False)
                 self.assertEqual(len(result['launch_menu']), 2 if 'windows' in triple else 1)
+
+    def test_high_contrast_example(self):
+        example = (ROOT / 'wezterm.local.lua').read_text(encoding='utf-8')
+        for field in ('colors', 'window_background_opacity', 'inactive_pane_hsb'):
+            example = example.replace(f'-- config.{field} =', f'config.{field} =')
+        result = self.probe(local=example, scenario='contrast')
+        self.assertEqual(result['colors'], {'foreground': '#ffffff', 'background': '#000000'})
+        self.assertEqual(result['opacity'], 1)
+        self.assertEqual(result['inactive'], {'saturation': 1, 'brightness': 0.95})
 
     def test_named_bindings_survive_local_insertions(self):
         result = self.probe(local='''return function(config, wezterm, options, bindings)
