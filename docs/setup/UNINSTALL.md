@@ -3,7 +3,7 @@
 [Setup](../SETUP.md) · [Troubleshoot](TROUBLESHOOTING.md) · [Optional cleanup](CLEANUP.md)
 
 Removing this configuration leaves the WezTerm app, your private profile
-and the checkout in place. To [remove the application](#uninstall-the-application)
+and the source folder in place. To [remove the application](#uninstall-the-application)
 or [clean up backups](CLEANUP.md), see the separate steps.
 
 ## 1. Choose what to keep
@@ -93,14 +93,14 @@ Open WezTerm normally and check the outcome for **your goal**.
 - [ ] **Rollback** — [check the badge and launcher](APPLY.md#verify-the-result)
   and try the setting you rolled back. Expect the earlier behavior. If
   that version needs older private settings, restore your saved profile.
-  The checkout still contains the newer version.
+  The source folder still contains the newer version.
 - [ ] **Previous setup** — look for a familiar setting from your backup,
   such as its font or tab bar position. Check for startup errors.
 - [ ] **Defaults** — expect WezTerm’s default appearance without this
   project’s APP badge. If it still appears, [check for another active file](TROUBLESHOOTING.md#find-the-active-file).
 
 Keep the disabled copy until you're satisfied. You can [reinstall from the
-checkout](APPLY.md) or [review leftover files](CLEANUP.md) at any time.
+source folder](APPLY.md) or [review leftover files](CLEANUP.md) at any time.
 
 ## Uninstall the application
 

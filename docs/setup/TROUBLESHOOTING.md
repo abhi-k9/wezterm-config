@@ -7,7 +7,7 @@
 | The app opens but `wezterm` fails in a shell | [Find the executable](#wezterm-command-not-found). |
 | A copy failed validation or shortcuts reverted to defaults | [Inspect the key tables](#the-keymap-check-failed). |
 | The appearance or private menu didn't change | [Find the active file](#find-the-active-file). |
-| The bottom tab bar and badge disappeared | In WEZ, press **Ctrl+Shift+B**. After a reload, [enter WEZ first](../input/TABS.md#hide-or-show-the-bottom-tab-bar). |
+| The bottom tab bar and badge disappeared | Check the mode in the window title. In WEZ, press **Ctrl+Shift+B**. After a reload, [enter WEZ first](../input/TABS.md#hide-or-show-the-bottom-tab-bar). |
 | Reload or new tab sends input to the shell | Switch from APP to WEZ with **Ctrl+Shift+F12**, then [retry](../../README.md#reload-configuration). |
 | The picker only shows **Default shell** | The final menu is empty. [Add a profile](PROFILE.md#add-a-launch-profile) or check its platform and executable conditions. |
 | The palette forgets commands | [Restore the history folder](../input/TABS.md#restore-palette-history). |
@@ -27,7 +27,7 @@ check the actual path. These are common locations.
 
 - [ ] Run the full-path command for your shell. Expect `wezterm` and a
   build number. If it fails, locate the installed executable or
-  [install WezTerm](../SETUP.md#1-check-git-and-wezterm).
+  [install WezTerm](../SETUP.md#1-check-wezterm).
 - [ ] Add the executable’s directory to `PATH` and open a new terminal.
   `wezterm --version` should print the same build. On Linux or macOS,
   also try `sh -c 'wezterm --version'` because the install block runs in
@@ -102,7 +102,7 @@ wezterm --config-file "%USERPROFILE%\.wezterm.lua" start --always-new-process
   managed files through your dotfile manager. Reopen normally and confirm
   the intended path appears.
 - [ ] Check for `wezterm.local.lua` in that directory if using a profile.
-  After a Git pull, [copy the shared file](APPLY.md) if needed. Reload and
+  After downloading an update, [copy the shared file](APPLY.md) if needed. Reload and
   check for your expected setting or profile in the launcher.
 
 ## A shell, window effect or shortcut is unavailable
@@ -112,7 +112,7 @@ Choose the check for your symptom. Reload after editing your private profile.
 - [ ] **Shell fails to start** — leave `default_prog` unset unless its
   executable is installed. Open a new default tab. Expect a local prompt
   without a launch error.
-- [ ] **Window appearance** — try `config.window_background_opacity = 1.0`.
+- [ ] **Window appearance** — try the [high-contrast profile](PROFILE.md#use-higher-contrast) or set `config.window_background_opacity = 1.0`.
   The background should be opaque. Transparency, blur and decorations
   depend on the OS and compositor.
 - [ ] **Mode toggle** — check that **Ctrl+Shift+F12** changes APP and WEZ

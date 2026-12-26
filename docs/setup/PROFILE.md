@@ -1,11 +1,12 @@
 # Keep personal settings in a private profile
 
-[Setup](../SETUP.md) · [Update](UPDATE.md) · [Add a launch profile](#add-a-launch-profile)
+[Setup](../SETUP.md) · [Update](UPDATE.md) · [High contrast](#use-higher-contrast) · [Add a launch profile](#add-a-launch-profile)
 
 The shared configuration works without a private profile. To change fonts,
 shortcuts or the launch menu on one computer, edit `wezterm.local.lua`
-beside the **installed** `.wezterm.lua`. Git tracks the [public example](../../wezterm.local.lua)
-in `wezterm-config`. Keep personal paths and commands out of that checkout.
+beside the **installed** `.wezterm.lua`. The [public example](../../wezterm.local.lua)
+in `wezterm-config` is the same for Git and ZIP installs. Keep personal paths
+and commands out of that folder.
 
 ## Create the file once
 
@@ -75,6 +76,23 @@ installed on this computer.
   than the shared 13-point default and the background should be opaque.
   If the settings have no effect, [check the filename and directory](TROUBLESHOOTING.md#find-the-active-file).
   If you see an error, [check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
+
+## Use higher contrast
+
+For white text on an opaque black background with less dimming in inactive
+panes, uncomment these three lines inside the example's function. If you
+already set `config.colors`, merge the two fields into that table.
+
+```lua
+config.colors = { foreground = '#ffffff', background = '#000000' }
+config.window_background_opacity = 1.0
+config.inactive_pane_hsb = { saturation = 1.0, brightness = 0.95 }
+```
+
+[Reload](../../README.md#reload-configuration) and split a pane to compare.
+The mode labels remain readable without relying on color. Programs that set
+their own colors may also need a theme change. Comment the lines out again
+to restore the shared settings.
 
 ## Add a launch profile
 

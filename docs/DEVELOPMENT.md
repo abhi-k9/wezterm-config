@@ -4,7 +4,7 @@
 
 ## Try the checkout
 
-Use [Git and WezTerm](SETUP.md#1-check-git-and-wezterm). Python 3 is
+For development, use [Git and WezTerm](SETUP.md#1-check-wezterm). Python 3 is
 needed only for the tests. From an existing checkout, start at its root.
 Otherwise, run these two commands in a folder where you keep projects.
 
@@ -60,7 +60,7 @@ flowchart TD
   Global --> APP["Start in APP"]
   APP -->|Ctrl+Shift+F12| WEZ["WEZ controls"]
   WEZ -->|Ctrl+Shift+F12| APP
-  WEZ -->|Ctrl+Shift+Space| CMD["WEZ · CMD"]
+  WEZ -->|Ctrl+Shift+Space| CMD["CMD"]
   CMD -->|Command or timeout| WEZ
 ```
 
@@ -76,10 +76,17 @@ flowchart TD
   `enable_tab_bar` setting for one window and preserves its other overrides.
   Applying overrides clears the key stack on WezTerm 20240203, so the
   handler restores WEZ if needed. A regular reload still returns to APP.
-- **Badge.** The 200 ms status callback caches formatted text for up to
-  64 windows. Reloads and per-window overrides refresh the affected entry.
-  Keep calling `set_left_status` even for unchanged text so the minimum
-  supported release schedules the next poll.
+- **Mode and layout.** The 200 ms status callback caches the palette and
+  mode for up to 64 windows. Keep calling `set_left_status` even for unchanged
+  text so the minimum release schedules the next poll. The right side shows
+  hints or a workspace if they fit. Both title formatters run synchronously.
+  They read the cached mode, including during an override, because querying
+  the key table directly would yield on the GUI thread.
+- **Tab names.** `tab_name` serves both the bar and the fuzzy selector.
+  The built-in launcher cannot see formatted bar titles. The selector
+  keeps tab IDs so reordering or closing tabs cannot redirect a choice.
+- **Shortcuts.** When changing a binding, check `show-wez-shortcuts`, the
+  prefix hints and the [offline keymap](../cheatsheets/wezterm-keymap.html).
 - **Rename prompt.** The callback is registered once before private callbacks.
   It finds the tab through the original pane when the user submits. A closed
   pane or canceled prompt leaves other tabs alone.
@@ -98,13 +105,14 @@ flowchart TD
 | Linux or macOS | `python3 -m unittest discover -s tests -v` |
 | Windows PowerShell or Command Prompt | `py -3 -m unittest discover -s tests -v` or `python -m unittest discover -s tests -v` |
 
-If the WezTerm tests report `skipped`, put `wezterm` on PATH or set
+The suite fails if it cannot find WezTerm. Put `wezterm` on PATH or set
 `WEZTERM_BIN` to its full executable path and rerun. The [CI workflow](../.github/workflows/wezterm.yml)
 tests the minimum supported release on pull requests and pushes to `main`.
+Changes limited to Markdown and offline sheets skip that job.
 
 The suite uses WezTerm's Lua API to check for shortcut collisions and
-test profile errors, clipboard switches, tab bar visibility, palette callbacks
-and badge cache eviction. It simulates OS branches and GUI events.
+test profile errors, clipboard switches, tab and window titles, layout,
+palette callbacks, high contrast and badge cache eviction. It simulates OS branches and GUI events.
 
 ## Verify on each machine
 
@@ -115,8 +123,16 @@ shell on each target platform.
   other window should still show APP. Press **Alt+Enter** twice to enter
   and leave fullscreen in the focused window.
 - [ ] **Tab bar.** In WEZ, press **Ctrl+Shift+B**. Only this window loses
-  its bottom bar and badge. Press it again and check for **WEZ**.
+  its bottom bar and badge. Look for **[WEZ]** in the window title. Press
+  the shortcut again and check for **WEZ** on the bar.
   [Try restoring the bar after a reload](input/TABS.md#hide-or-show-the-bottom-tab-bar).
+- [ ] **Layout.** In a [named workspace](input/TABS.md#group-windows-by-project),
+  start the prefix. Check that **CMD**, hints and tab 0 appear. Wait two
+  seconds. Check for WEZ, the workspace and tab 1. Narrow the window and
+  confirm the badge remains visible as secondary text disappears.
+- [ ] **Search.** Open shells in two different folders. If the bar shows
+  folder names, find the second with **Shift+Tab**. In the palette choose
+  **Show WEZ shortcuts**, filter for `split` and close with Escape.
 - [ ] **Font controls.** In WEZ, press **Ctrl+Shift+=**, then **Ctrl+Shift+0**.
   Text grows and then returns to the configured size.
 - [ ] **Overlays.** Try [search and copy mode](input/TERMINAL.md#find-earlier-output)

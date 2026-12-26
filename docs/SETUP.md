@@ -2,13 +2,13 @@
 
 Already installed? [Update the shared file](setup/UPDATE.md) · [Change personal settings](setup/PROFILE.md) · [Troubleshoot](setup/TROUBLESHOOTING.md) · [Roll back or uninstall](setup/UNINSTALL.md) · [Clean up old files](setup/CLEANUP.md)
 
-We recommend keeping the Git checkout in its own folder. WezTerm loads
-the shared file in your home directory. Personal settings stay beside
-that file so updates can preserve them.
+**WezTerm is the only runtime requirement.** We recommend Git for repeat
+updates. You can also [download a ZIP](#download-without-git). Either way,
+keep the downloaded files separate from the installed copy.
 
 | What goes where | Windows | Linux and macOS |
 | --- | --- | --- |
-| Git checkout for updates | `%USERPROFILE%\wezterm-config\` | `~/wezterm-config/` |
+| Source folder for updates | `%USERPROFILE%\wezterm-config\` | `~/wezterm-config/` |
 | Shared file WezTerm loads | `%USERPROFILE%\.wezterm.lua` | `~/.wezterm.lua` |
 | Optional private settings | `%USERPROFILE%\wezterm.local.lua` | `~/wezterm.local.lua` |
 
@@ -23,32 +23,44 @@ Follow one shell throughout. Check each result before continuing.
   before continuing. The copy instructions assume a regular home-directory
   file or a fresh install.
 
-## 1. Check Git and WezTerm
+## 1. Check WezTerm
 
-Use [Git](https://git-scm.com/install/) and [WezTerm](https://wezterm.org/installation.html)
-`20240203-110809-5046fc22` or newer. The shared defaults use your platform
-shell, bundled JetBrains Mono and Catppuccin Macchiato. Zellij, Neovim and
-extra fonts are optional.
-
-| Platform | If you need to install the tools |
+| Task | What you need |
 | --- | --- |
-| Windows | Install Git for Windows and run `winget install --id wez.wezterm --exact` or use the official installer. |
-| Linux | Use your distribution's packages for Git and WezTerm, or the official WezTerm Linux packages. |
-| macOS | Apple's Command Line Tools include Git (`xcode-select --install`). Use the WezTerm download or `brew install --cask wezterm`. |
+| Run this config | [WezTerm](https://wezterm.org/installation.html) `20240203-110809-5046fc22` or newer and your usual shell. WezTerm includes JetBrains Mono, Catppuccin Macchiato and the Lua runtime. |
+| Install or update | A browser for the ZIP or [Git](https://git-scm.com/install/) for a checkout. |
+| Run the [developer tests](DEVELOPMENT.md#run-the-checks) | WezTerm and Python 3 with its standard library. |
 
-Open a fresh terminal and check both commands.
+Zellij, Neovim, extra fonts and shell integration are optional.
 
-```text
-git --version
-wezterm --version
-```
+| Platform | Install WezTerm | Optional Git install |
+| --- | --- | --- |
+| Windows | `winget install --id wez.wezterm --exact` or the official installer | Git for Windows |
+| Linux | Your distribution's package or the official Linux download | Your distribution's Git package |
+| macOS | Official download or `brew install --cask wezterm` | Apple's Command Line Tools (`xcode-select --install`) |
 
-- [ ] The first command prints `git version` followed by a version number.
-- [ ] The second prints `wezterm` and the supported release above or a
-  newer build. If either command is missing, install the tool and reopen
-  your shell. For WezTerm, [check the executable path](setup/TROUBLESHOOTING.md#wezterm-command-not-found).
+- [ ] Run `wezterm --version` in a fresh terminal. Expect `wezterm` and the
+  supported release above or newer. If the command is missing,
+  [check the executable path](setup/TROUBLESHOOTING.md#wezterm-command-not-found).
+- [ ] Choose **one** download method below. Keep any existing
+  `wezterm-config` folder safe. For an existing install, [update instead](setup/UPDATE.md).
 
-## 2. Clone once
+## 2. Get the files
+
+### Download without Git
+
+1. [Download the ZIP of main](https://github.com/abhi-k9/wezterm-config/archive/refs/heads/main.zip)
+   or choose **Code → Download ZIP** on GitHub.
+2. Extract the archive. Move the inner folder containing `.wezterm.lua` and
+   `wezterm.local.lua` to your home directory and name it `wezterm-config`.
+   Show hidden files if necessary. Check that both files are directly inside
+   `wezterm-config`, with no extra `wezterm-config-main` folder in between.
+3. Continue to [install and verify](#3-install-and-verify).
+
+### Clone once
+
+Run `git --version`. Expect `git version` and a number. If Git is missing,
+install it and reopen your shell, or use the [ZIP](#download-without-git).
 
 Choose one block. Run the second line only after the clone succeeds.
 If `wezterm-config` already contains this repository,
@@ -81,7 +93,7 @@ git -C "%USERPROFILE%\wezterm-config" status --short --branch
   they run with your account's permissions.
 - [ ] Install using **one** guide. Choose [Bash, Zsh or Fish](setup/APPLY.md#bash-zsh-or-fish),
   [PowerShell](setup/APPLY.md#powershell) or [Command Prompt](setup/APPLY.md#command-prompt).
-  Confirm the installed copy matches the checkout. If you replaced a file,
+  Confirm the installed copy matches the source. If you replaced a file,
   **save the first backup name** for [restoring your old setup](setup/UNINSTALL.md).
 - [ ] [Verify the result](setup/APPLY.md#verify-the-result) in a normally
   opened window. You should see **APP**, switch to **WEZ**, open the launcher
