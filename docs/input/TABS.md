@@ -68,6 +68,9 @@ picker searches the full label.
 - The combined launcher (prefix, then `p`) uses WezTerm’s built-in titles.
   Use **Shift+Tab** for folder searches.
 
+To change just the labels on one computer, [customize titles and status](../setup/PROFILE.md#customize-titles-and-status)
+in your private profile.
+
 ## Command palette and history
 
 Press **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS). Type part of an
@@ -75,7 +78,7 @@ action name or leave the search empty to repeat a previous choice.
 
 | Search for | Result |
 | --- | --- |
-| **Show WEZ shortcuts** | Filter a read-only list by key or action. Escape closes it. The mode, prefix and bar entries reflect [named remaps](CUSTOMIZE.md#remap-the-toggle-or-prefix). Other entries show shared defaults. |
+| **Show WEZ shortcuts** | Filter a read-only list by key or action. Escape closes it. The list reflects [in-place remaps](CUSTOMIZE.md#custom-shortcuts) of shared shortcuts. |
 | **Toggle bottom tab bar** | Hide or restore this window’s tabs. |
 | **Rename tab** | Type a title and press Enter. Submit an empty title to restore automatic naming. |
 | **Switch tab by name** | Open the same picker as `Shift+Tab`. |

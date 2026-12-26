@@ -122,13 +122,17 @@ local function plain_text(text)
   return (text:gsub('%c', ' '):gsub('\194[\128-\159]', ' '))
 end
 
+local function file_path(cwd)
+  return cwd and cwd.scheme == 'file' and cwd.file_path or nil
+end
+
 -- Share names between the bar's snapshots and the live tab selector. Never
 -- set a mux title automatically: an empty title must keep following the pane.
-local function tab_name(manual, title, cwd)
+local function tab_name(manual, title, path)
   if manual ~= '' then return plain_text(manual) end
   title = plain_text(title)
-  if cwd and cwd.scheme == 'file' then
-    local folder = cwd.file_path:match('([^/\\]+)[/\\]*$')
+  if path then
+    local folder = path:match('([^/\\]+)[/\\]*$')
     if folder and not folder:match('^%a:$') then
       folder = plain_text(folder)
       if title == '' then return folder end
@@ -153,7 +157,7 @@ wezterm.on('switch-tab-by-name', function(window, pane)
     if active then
       local manual = tab:get_title()
       local cwd = manual == '' and active:get_current_working_dir() or nil
-      local name = tab_name(manual, active:get_title(), cwd)
+      local name = tab_name(manual, active:get_title(), file_path(cwd))
       table.insert(choices, { id = tostring(tab:tab_id()), label = position .. ': ' .. name })
     end
   end
@@ -204,20 +208,32 @@ local app_shortcut_defaults = {
   paste = true,
 }
 
-local function key(key_name, mods, action)
-  return { key = key_name, mods = mods, action = action }
+-- Help groups hold references to the actual keys. Keep this metadata out of
+-- WezTerm's binding schema and resolve labels after private edits.
+local groups = {}
+local function key(key_name, mods, action, group)
+  local binding = { key = key_name, mods = mods, action = action }
+  if group then
+    groups[group] = groups[group] or {}
+    table.insert(groups[group], binding)
+  end
+  return binding
 end
 
 -- Both modes use the same host clipboard actions. Each caller supplies its
 -- own binding list so the local APP switches can be applied independently.
-local function add_clipboard_bindings(keys, enable_copy, enable_paste)
+local function add_clipboard_bindings(keys, enable_copy, enable_paste, show_help)
   if enable_copy then
-    table.insert(keys, key('C', 'CTRL|SHIFT', act.CopyTo 'Clipboard'))
-    if is_macos then table.insert(keys, key('c', 'SUPER', act.CopyTo 'Clipboard')) end
+    table.insert(keys, key('C', 'CTRL|SHIFT', act.CopyTo 'Clipboard', show_help and 'clipboard'))
+    if is_macos then
+      table.insert(keys, key('c', 'SUPER', act.CopyTo 'Clipboard', show_help and 'mac_clipboard'))
+    end
   end
   if enable_paste then
-    table.insert(keys, key('V', 'CTRL|SHIFT', act.PasteFrom 'Clipboard'))
-    if is_macos then table.insert(keys, key('v', 'SUPER', act.PasteFrom 'Clipboard')) end
+    table.insert(keys, key('V', 'CTRL|SHIFT', act.PasteFrom 'Clipboard', show_help and 'clipboard'))
+    if is_macos then
+      table.insert(keys, key('v', 'SUPER', act.PasteFrom 'Clipboard', show_help and 'mac_clipboard'))
+    end
   end
 end
 
@@ -270,7 +286,7 @@ local bindings = {
 }
 
 config.keys = {
-  key('Enter', 'ALT', act.ToggleFullScreen),
+  key('Enter', 'ALT', act.ToggleFullScreen, 'fullscreen'),
   bindings.toggle,
 }
 -- APP clipboard entries are added after local overrides so their options apply.
@@ -281,55 +297,55 @@ config.keys = {
 local wez_keys = {
   bindings.prefix,
   bindings.tab_bar,
-  key('F', 'CTRL|SHIFT', act.Search 'CurrentSelectionOrEmptyString'),
-  key('P', 'CTRL|SHIFT', act.ActivateCommandPalette),
-  key('R', 'CTRL|SHIFT', act.ReloadConfiguration),
-  key('L', 'CTRL|SHIFT', act.ShowDebugOverlay),
+  key('F', 'CTRL|SHIFT', act.Search 'CurrentSelectionOrEmptyString', 'tools'),
+  key('P', 'CTRL|SHIFT', act.ActivateCommandPalette, 'tools'),
+  key('R', 'CTRL|SHIFT', act.ReloadConfiguration, 'config'),
+  key('L', 'CTRL|SHIFT', act.ShowDebugOverlay, 'config'),
   -- Physical positions keep Shift+number/symbol chords from becoming !/)/_
   -- before matching. Labels refer to the usual number row and +/- positions.
-  key('phys:Equal', 'CTRL|SHIFT', act.IncreaseFontSize),
-  key('phys:Minus', 'CTRL|SHIFT', act.DecreaseFontSize),
-  key('phys:0', 'CTRL|SHIFT', act.ResetFontSize),
-  key('T', 'CTRL|SHIFT', open_launch_profile()),
-  key('N', 'CTRL|SHIFT', act.SpawnWindow),
-  key('W', 'CTRL|SHIFT', act.CloseCurrentTab { confirm = true }),
-  key('Tab', 'CTRL', act.ActivateTabRelative(1)),
-  key('Tab', 'CTRL|SHIFT', act.ActivateTabRelative(-1)),
-  key('Tab', 'SHIFT', switch_tab_by_name()),
-  key('PageUp', 'SHIFT', act.ScrollByPage(-1)),
-  key('PageDown', 'SHIFT', act.ScrollByPage(1)),
+  key('phys:Equal', 'CTRL|SHIFT', act.IncreaseFontSize, 'fonts'),
+  key('phys:Minus', 'CTRL|SHIFT', act.DecreaseFontSize, 'fonts'),
+  key('phys:0', 'CTRL|SHIFT', act.ResetFontSize, 'fonts'),
+  key('T', 'CTRL|SHIFT', open_launch_profile(), 'tabs'),
+  key('N', 'CTRL|SHIFT', act.SpawnWindow, 'tabs'),
+  key('W', 'CTRL|SHIFT', act.CloseCurrentTab { confirm = true }, 'tabs'),
+  key('Tab', 'CTRL', act.ActivateTabRelative(1), 'cycle'),
+  key('Tab', 'CTRL|SHIFT', act.ActivateTabRelative(-1), 'cycle'),
+  key('Tab', 'SHIFT', switch_tab_by_name(), 'switch'),
+  key('PageUp', 'SHIFT', act.ScrollByPage(-1), 'scroll'),
+  key('PageDown', 'SHIFT', act.ScrollByPage(1), 'scroll'),
 }
 -- Direct number shortcuts start at 1. ActivateTab takes a zero-based index
 -- and treats -1 as the last tab. The macOS Cmd shortcuts use the same mapping.
-local function add_tab_shortcuts(mods)
+local function add_tab_shortcuts(mods, group)
   for index = 1, 9 do
     local target = index == 9 and -1 or index - 1
-    table.insert(wez_keys, key('phys:' .. index, mods, act.ActivateTab(target)))
+    table.insert(wez_keys, key('phys:' .. index, mods, act.ActivateTab(target), group))
   end
 end
-add_tab_shortcuts('CTRL|SHIFT')
+add_tab_shortcuts('CTRL|SHIFT', 'numbers')
 
 -- Clipboard shortcuts are always available in WEZ, even when disabled in APP.
-add_clipboard_bindings(wez_keys, true, true)
+add_clipboard_bindings(wez_keys, true, true, true)
 
 -- Other macOS Cmd equivalents are explicit WEZ-only bindings.
 -- OS-owned shortcuts/menu actions remain OS-controlled.
 if is_macos then
   for _, binding in ipairs {
-    key('f', 'SUPER', act.Search 'CurrentSelectionOrEmptyString'),
-    key('p', 'SUPER|SHIFT', act.ActivateCommandPalette),
-    key('r', 'SUPER', act.ReloadConfiguration),
-    key('phys:Equal', 'SUPER', act.IncreaseFontSize),
+    key('f', 'SUPER', act.Search 'CurrentSelectionOrEmptyString', 'mac_clipboard'),
+    key('p', 'SUPER|SHIFT', act.ActivateCommandPalette, 'mac_tools'),
+    key('r', 'SUPER', act.ReloadConfiguration, 'mac_tools'),
+    key('phys:Equal', 'SUPER', act.IncreaseFontSize, 'mac_fonts'),
     key('phys:Equal', 'SUPER|SHIFT', act.IncreaseFontSize),
-    key('phys:Minus', 'SUPER', act.DecreaseFontSize),
-    key('phys:0', 'SUPER', act.ResetFontSize),
-    key('t', 'SUPER', open_launch_profile()),
-    key('n', 'SUPER', act.SpawnWindow),
-    key('w', 'SUPER', act.CloseCurrentTab { confirm = true }),
+    key('phys:Minus', 'SUPER', act.DecreaseFontSize, 'mac_fonts'),
+    key('phys:0', 'SUPER', act.ResetFontSize, 'mac_fonts'),
+    key('t', 'SUPER', open_launch_profile(), 'mac_tabs'),
+    key('n', 'SUPER', act.SpawnWindow, 'mac_tabs'),
+    key('w', 'SUPER', act.CloseCurrentTab { confirm = true }, 'mac_tabs'),
   } do
     table.insert(wez_keys, binding)
   end
-  add_tab_shortcuts('SUPER')
+  add_tab_shortcuts('SUPER', 'mac_numbers')
 end
 
 -- The prompt returns asynchronously. Target the pane that opened it, even
@@ -373,139 +389,201 @@ end)
 -- normal WEZ routing. Escape cancels it AND sends one literal Escape onward.
 -- There is no automatic switch based on a process name or Zellij's lock state.
 local commands = {
-  key('Escape', 'NONE', act.SendKey { key = 'Escape', mods = 'NONE' }),
+  key('Escape', 'NONE', act.SendKey { key = 'Escape', mods = 'NONE' }, 'escape'),
   -- Fast path for the domain's default program. Ctrl+Shift+T offers profiles.
-  key('c', 'NONE', act.SpawnTab 'CurrentPaneDomain'),
-  key('x', 'NONE', act.CloseCurrentPane { confirm = true }),
-  key('b', 'NONE', act.ActivateTabRelative(-1)),
-  key('n', 'NONE', act.ActivateTabRelative(1)),
-  key('|', 'SHIFT', act.SplitHorizontal { domain = 'CurrentPaneDomain' }),
-  key('-', 'NONE', act.SplitVertical { domain = 'CurrentPaneDomain' }),
-  key('h', 'NONE', act.ActivatePaneDirection 'Left'),
-  key('j', 'NONE', act.ActivatePaneDirection 'Down'),
-  key('k', 'NONE', act.ActivatePaneDirection 'Up'),
-  key('l', 'NONE', act.ActivatePaneDirection 'Right'),
-  key('LeftArrow', 'NONE', act.AdjustPaneSize { 'Left', 5 }),
-  key('RightArrow', 'NONE', act.AdjustPaneSize { 'Right', 5 }),
-  key('DownArrow', 'NONE', act.AdjustPaneSize { 'Down', 5 }),
-  key('UpArrow', 'NONE', act.AdjustPaneSize { 'Up', 5 }),
-  key('z', 'NONE', act.TogglePaneZoomState),
-  key('f', 'NONE', act.PaneSelect),
-  key('p', 'NONE', act.ShowLauncherArgs { flags = 'LAUNCH_MENU_ITEMS|TABS|WORKSPACES' }),
-  key('w', 'NONE', act.ShowLauncherArgs { flags = 'WORKSPACES' }),
-  key('r', 'NONE', act.ReloadConfiguration),
-  key('s', 'NONE', act.Search 'CurrentSelectionOrEmptyString'),
-  key('[', 'NONE', act.ActivateCopyMode),
-  key('?', 'SHIFT', act.ActivateCommandPalette),
+  key('c', 'NONE', act.SpawnTab 'CurrentPaneDomain', 'new_tab'),
+  key('x', 'NONE', act.CloseCurrentPane { confirm = true }, 'close'),
+  key('b', 'NONE', act.ActivateTabRelative(-1), 'cycle_prefix'),
+  key('n', 'NONE', act.ActivateTabRelative(1), 'cycle_prefix'),
+  key('|', 'SHIFT', act.SplitHorizontal { domain = 'CurrentPaneDomain' }, 'split'),
+  key('-', 'NONE', act.SplitVertical { domain = 'CurrentPaneDomain' }, 'split'),
+  key('h', 'NONE', act.ActivatePaneDirection 'Left', 'focus'),
+  key('j', 'NONE', act.ActivatePaneDirection 'Down', 'focus'),
+  key('k', 'NONE', act.ActivatePaneDirection 'Up', 'focus'),
+  key('l', 'NONE', act.ActivatePaneDirection 'Right', 'focus'),
+  key('LeftArrow', 'NONE', act.AdjustPaneSize { 'Left', 5 }, 'resize'),
+  key('RightArrow', 'NONE', act.AdjustPaneSize { 'Right', 5 }, 'resize'),
+  key('DownArrow', 'NONE', act.AdjustPaneSize { 'Down', 5 }, 'resize'),
+  key('UpArrow', 'NONE', act.AdjustPaneSize { 'Up', 5 }, 'resize'),
+  key('z', 'NONE', act.TogglePaneZoomState, 'zoom'),
+  key('f', 'NONE', act.PaneSelect, 'select'),
+  key('p', 'NONE', act.ShowLauncherArgs { flags = 'LAUNCH_MENU_ITEMS|TABS|WORKSPACES' }, 'launcher'),
+  key('w', 'NONE', act.ShowLauncherArgs { flags = 'WORKSPACES' }, 'workspace'),
+  key('r', 'NONE', act.ReloadConfiguration, 'reload'),
+  key('s', 'NONE', act.Search 'CurrentSelectionOrEmptyString', 'search'),
+  key('[', 'NONE', act.ActivateCopyMode, 'search'),
+  key('?', 'SHIFT', act.ActivateCommandPalette, 'palette'),
 }
 -- After the prefix, each digit matches the index displayed in the tab bar.
 for index = 0, 9 do
-  table.insert(commands, key(tostring(index), 'NONE', act.ActivateTab(index)))
+  table.insert(commands, key(tostring(index), 'NONE', act.ActivateTab(index), 'indices'))
 end
 config.key_tables = { wezterm = wez_keys, wezterm_commands = commands }
 
--- Searchable, read-only reference. Use the named bindings so a profile's
--- remapped mode, bar and command keys are reflected here after reload.
-local function chord(binding)
-  local mods = binding.mods:gsub('|', '+')
-  return (mods == 'NONE' and '' or mods .. '+') .. (binding.key == ' ' and 'Space' or binding.key)
+-- Render compact sequences, e.g. Ctrl+Shift+T / N / W. Prefix symbols
+-- already include Shift on the keyboard, so display the symbol itself.
+local key_labels = { [' '] = 'Space', ['phys:Equal'] = '=', ['phys:Minus'] = '-' }
+local mod_labels = { CTRL = 'Ctrl', SHIFT = 'Shift', SUPER = 'Cmd', ALT = 'Alt' }
+local function chord(binding, previous, raw_mods)
+  local name = key_labels[binding.key] or binding.key:gsub('^phys:', '')
+  local mods = binding.mods or 'NONE'
+  if mods == 'NONE' or (mods == 'SHIFT' and name:match('^%p$')) then return name end
+  if not raw_mods then name = name:gsub('^%l$', string.upper) end
+  if mods == previous then return name end
+  if not raw_mods then mods = mods:gsub('%u+', mod_labels) end
+  return mods:gsub('|', '+') .. '+' .. name
 end
 
-wezterm.on('show-wez-shortcuts', function(window, pane)
+local function group_label(group, separator)
+  local labels, previous = {}, nil
+  for _, binding in ipairs(groups[group]) do
+    table.insert(labels, chord(binding, previous))
+    previous = binding.mods
+  end
+  return table.concat(labels, separator or ' / ')
+end
+
+local function number_label(group)
+  local keys = groups[group]
+  -- Collapse only a consecutive range. A remapped digit needs its own label.
+  local first = group == 'indices' and 0 or 1
+  for i, binding in ipairs(keys) do
+    if binding.key:gsub('^phys:', '') ~= tostring(i - 1 + first)
+        or binding.mods ~= keys[1].mods then return group_label(group) end
+  end
+  if first == 0 then return chord(keys[1]) .. '..' .. chord(keys[#keys]) end
+  return chord(keys[1]) .. '..' .. chord(keys[8], keys[1].mods) .. ' / ' .. chord(keys[9], keys[1].mods)
+end
+
+local hints = {}
+local function build_reference()
   local choices = {}
   local function row(keys, description)
     table.insert(choices, { label = keys .. '   ' .. description })
   end
-  row(chord(bindings.toggle), 'Toggle APP / WEZ')
-  row(chord(bindings.tab_bar), 'Toggle bottom tab bar')
-  row(chord(bindings.prefix), 'Prefix (release, then press one key within 2s)')
-  row('Shift+Tab', 'Switch tab by name')
-  row('Ctrl+Tab / Ctrl+Shift+Tab', 'Next / previous tab')
-  row('Ctrl+Shift+1..8 / 9', 'Tab 1..8 / last tab')
-  row('Ctrl+Shift+T / N / W', 'Launch profile / new window / close tab')
-  row('Ctrl+Shift+C / V', 'Copy / paste')
-  row('Ctrl+Shift+F / P', 'Find / command palette')
-  row('Ctrl+Shift+R / L', 'Reload / debug overlay')
-  row('Ctrl+Shift+= / - / 0', 'Larger / smaller / reset font')
-  row('Shift+PageUp / PageDown', 'Scroll history')
+  row(chord(bindings.toggle, nil, true), 'Toggle APP / WEZ')
+  row(chord(bindings.tab_bar, nil, true), 'Toggle bottom tab bar')
+  row(chord(bindings.prefix, nil, true), 'Prefix (release, then press one key within 2s)')
+  row(group_label('switch'), 'Switch tab by name')
+  row(group_label('cycle'), 'Next / previous tab')
+  row(number_label('numbers'), 'Tab 1..8 / last tab')
+  row(group_label('tabs'), 'Launch profile / new window / close tab')
+  row(group_label('clipboard'), 'Copy / paste')
+  row(group_label('tools'), 'Find / command palette')
+  row(group_label('config'), 'Reload / debug overlay')
+  row(group_label('fonts'), 'Larger / smaller / reset font')
+  row(group_label('scroll'), 'Scroll history')
   if is_macos then
-    row('Cmd+1..8 / 9', 'Tab 1..8 / last tab')
-    row('Cmd+T / N / W', 'Launch profile / new window / close tab')
-    row('Cmd+C / V / F', 'Copy / paste / find')
-    row('Cmd+Shift+P / Cmd+R', 'Command palette / reload')
-    row('Cmd+= / - / 0', 'Larger / smaller / reset font')
+    row(number_label('mac_numbers'), 'Tab 1..8 / last tab')
+    row(group_label('mac_tabs'), 'Launch profile / new window / close tab')
+    row(group_label('mac_clipboard'), 'Copy / paste / find')
+    row(group_label('mac_tools'), 'Command palette / reload')
+    row(group_label('mac_fonts'), 'Larger / smaller / reset font')
   end
-  row('Alt+Enter', 'Toggle fullscreen')
-  row('Prefix  c / b / n', 'New default tab / previous / next')
-  row('Prefix  0..9', 'Tab index during CMD (0 is first)')
-  row('Prefix  | / -', 'Split right / below')
-  row('Prefix  h j k l / arrows', 'Focus / resize pane')
-  row('Prefix  f / z / x', 'Select / zoom / close pane')
-  row('Prefix  p / w', 'Launcher / workspaces')
-  row('Prefix  s / [', 'Search / copy mode')
-  row('Prefix  ? / r', 'Command palette / reload')
-  row('Prefix  Escape', 'Cancel and send Escape to application')
-  window:perform_action(act.InputSelector {
+  row(group_label('fullscreen'), 'Toggle fullscreen')
+
+  local function prefix(keys, description) row('Prefix  ' .. keys, description) end
+  local new_tab, launcher, palette = group_label('new_tab'), group_label('launcher'), group_label('palette')
+  local resize = group_label('resize')
+  if resize == 'LeftArrow / RightArrow / DownArrow / UpArrow' then resize = 'arrows' end
+  prefix(new_tab .. ' / ' .. group_label('cycle_prefix'), 'New default tab / previous / next')
+  prefix(number_label('indices'), 'Tab index during CMD (0 is first)')
+  prefix(group_label('split'), 'Split right / below')
+  prefix(group_label('focus', ' ') .. ' / ' .. resize, 'Focus / resize pane')
+  prefix(group_label('select') .. ' / ' .. group_label('zoom') .. ' / ' .. group_label('close'),
+    'Select / zoom / close pane')
+  prefix(launcher .. ' / ' .. group_label('workspace'), 'Launcher / workspaces')
+  prefix(group_label('search'), 'Search / copy mode')
+  prefix(palette .. ' / ' .. group_label('reload'), 'Command palette / reload')
+  prefix(group_label('escape'), 'Cancel and send Escape to application')
+
+  -- Build the longest hint first. UTF-8 remaps can occupy multiple cells.
+  local function hint(text)
+    table.insert(hints, { text = text, width = wezterm.column_width(text) })
+  end
+  local start = ' ' .. new_tab .. ' Tab   '
+  local finish = launcher .. ' Launcher   ' .. palette .. ' Palette '
+  hint(start .. chord(groups.split[1]) .. ' Right   ' .. chord(groups.split[2]) .. ' Below   '
+    .. group_label('focus', '') .. ' Focus   ' .. finish)
+  hint(start .. group_label('split') .. ' Split   ' .. finish)
+  hint(start .. palette .. ' Palette ')
+
+  return act.InputSelector {
     title = 'WEZ shortcuts', choices = choices, fuzzy = true,
     fuzzy_description = 'WEZ shortcuts (Esc closes) > ',
     action = act.EmitEvent 'dismiss-wez-shortcuts',
-  }, pane)
-end)
+  }
+end
+
 -- InputSelector requires a callback even for a read-only list.
 wezterm.on('dismiss-wez-shortcuts', function() end)
 
--- Visible per-window input state. Only read the full effective config when
--- filling the cache or after a config/override change. A quiet window reuses
--- the prepared text instead of rebuilding the palette and ANSI formatting.
--- Bound the cache so closed windows cannot accumulate entries indefinitely.
-local badge_cache, badge_slots, next_badge_slot = {}, {}, 1
-local badge_cache_limit = 64
-local table_modes = { wezterm_commands = 'CMD', copy_mode = 'COPY', search_mode = 'FIND' }
+-- Status and titles ---------------------------------------------------------
+-- These are per Lua configuration, not per window. Keep IDs and scalar data,
+-- never window or pane handles. A fixed FIFO bounds memory after tabs close.
+local function bounded_cache(limit)
+  local entries, slots, next_slot = {}, {}, 1
+  local function put(id, value)
+    if not entries[id] then
+      local old = slots[next_slot]
+      if old then entries[old] = nil end
+      slots[next_slot] = id
+      next_slot = next_slot % limit + 1
+    end
+    entries[id] = value
+    return value
+  end
+  return entries, put
+end
+
+local windows, save_window = bounded_cache(64)
+local titles, save_title = bounded_cache(256)
+local modes = {
+  app = { label = 'APP' },
+  wezterm = { label = 'WEZ' },
+  wezterm_commands = { label = 'CMD', ansi = 4, fallback = '#eed49f', prefix = true },
+  copy_mode = { label = 'COPY', ansi = 3, fallback = '#a6da95' },
+  search_mode = { label = 'FIND', ansi = 7, fallback = '#91d7e3' },
+}
+local badge_width, button_width = 6, 4
+local min_tab_width, max_workspace_width = 12, 20
 
 local function format_badges(palette)
-  local fg = palette.foreground or '#cad3f5'
-  local bg = palette.background or '#24273a'
+  local fg, bg = palette.foreground or '#cad3f5', palette.background or '#24273a'
   local tab = (palette.tab_bar or {}).active_tab or {}
   local ansi = palette.ansi or {}
+  local dark, light = wezterm.color.parse('#000000'), wezterm.color.parse('#ffffff')
   local formatted = {}
-  local function badge(label, foreground, background)
-    formatted[label] = wezterm.format {
+  for _, mode in pairs(modes) do
+    local foreground, background = fg, bg
+    if mode == modes.wezterm then
+      foreground, background = tab.fg_color or bg, tab.bg_color or fg
+    elseif mode.ansi then
+      -- Keep accents readable on both dark and light themes.
+      background = ansi[mode.ansi] or mode.fallback
+      local fill = wezterm.color.parse(background)
+      foreground = fill:contrast_ratio(dark) > fill:contrast_ratio(light) and '#000000' or '#ffffff'
+    end
+    formatted[mode] = wezterm.format {
       { Background = { Color = background } },
       { Foreground = { Color = foreground } },
       { Attribute = { Intensity = 'Bold' } },
-      { Text = string.format(' %-4s ', label) },
+      { Text = wezterm.pad_right(' ' .. mode.label, badge_width) },
     }
   end
-  badge('APP', fg, bg)
-  badge('WEZ', tab.fg_color or bg, tab.bg_color or fg)
-  -- Compare both text colors so dark and light schemes can share the same
-  -- ANSI accents. The label always identifies the mode without color.
-  local dark, light = wezterm.color.parse('#000000'), wezterm.color.parse('#ffffff')
-  local function accent(label, color)
-    local fill = wezterm.color.parse(color)
-    badge(label, fill:contrast_ratio(dark) > fill:contrast_ratio(light) and '#000000' or '#ffffff', color)
-  end
-  accent('CMD', ansi[4] or '#eed49f')
-  accent('COPY', ansi[3] or '#a6da95')
-  accent('FIND', ansi[7] or '#91d7e3')
   return formatted
 end
 
--- Spend spare cells on the current task first. Always leave room for tab
--- names and the new-tab button. Widths are terminal cells, not UTF-8 bytes.
-local hints = {
-  ' c Tab   | Right   - Below   hjkl Focus   p Launcher   ? Palette ',
-  ' c Tab   | / - Split   p Launcher   ? Palette ',
-  ' c Tab   ? Palette ',
-}
+-- Optional private formatters receive the same inputs as the shared formatters.
+local ui = {}
 local function status_detail(mode, workspace, available)
-  if mode == 'CMD' then
+  if mode.prefix then
     for _, hint in ipairs(hints) do
-      if #hint <= available then return hint end
+      if hint.width <= available then return hint.text end
     end
   elseif workspace and available >= 8 then
     local name = plain_text(workspace)
-    local width = math.min(available - 4, 20)
+    local width = math.min(available - 4, max_workspace_width)
     if wezterm.column_width(name) > width then
       name = wezterm.truncate_right(name, width - 1) .. '…'
     end
@@ -514,102 +592,143 @@ local function status_detail(mode, workspace, available)
   return ''
 end
 
--- A window can close while active_key_table() yields to the GUI. Resolve
--- its mux ID after that call. A closed window has no status left to update.
-local function layout_status(id, state)
+-- All layout arithmetic is in terminal cells. The retro bar fits the tabs
+-- before it accounts for the two status fields, so reserve their space here.
+local function layout(cols, count, mode, workspace)
+  local room = math.max(0, cols - badge_width - button_width)
+  local available = math.max(0, room - min_tab_width * count)
+  local detail = status_detail(mode, workspace, available)
+  if ui.right_status then
+    local custom = ui.right_status(mode.label, workspace, available, detail)
+    detail = wezterm.truncate_right(plain_text(custom), available)
+  end
+  return detail, room - wezterm.column_width(detail)
+end
+
+local function bar_hidden(effective, count)
+  return effective.enable_tab_bar == false or (effective.hide_tab_bar_if_only_one_tab and count == 1)
+end
+
+local function update_layout(id, state)
+  if bar_hidden(state, state.count) then
+    state.detail, state.cols = '', nil
+    return
+  end
+  -- active_key_table() can yield while the window closes. Resolve the ID
+  -- once we resume. All reads below are synchronous mux snapshots.
   local exists, mux = pcall(wezterm.mux.get_window, id)
   if not exists then return end
   local tab = mux:active_tab()
   if not tab then return end
-  local workspace = mux:get_workspace()
+  local cols, workspace = tab:get_size().cols, mux:get_workspace()
   if workspace == state.default_workspace then workspace = nil end
-  local cols = tab:get_size().cols
-  -- Leave six cells for the fixed badge and four for the new-tab button.
-  -- The retro bar sizes tabs before it accounts for either status field.
-  local room = cols - 10
-  state.detail = ''
-  if workspace or state.mode == 'CMD' then
-    state.detail = status_detail(state.mode, workspace, room - 12 * #mux:tabs())
-  end
-  state.tab_space = room - wezterm.column_width(state.detail)
+  -- The window title event supplies the count even when the bar is hidden.
+  -- Only a cold start before the first title event needs to enumerate tabs.
+  local count = state.count or #mux:tabs()
+  state.count = count
+  if state.cols == cols and state.layout_count == count
+      and state.workspace == workspace and state.layout_mode == state.mode then return end
+  state.detail, state.tab_space = layout(cols, count, state.mode, workspace)
+  state.cols, state.layout_count = cols, count
+  state.workspace, state.layout_mode = workspace, state.mode
 end
 
--- These callbacks run synchronously on the GUI thread. Read the mode from
--- the same per-window snapshot as the badge, never call async window APIs.
-wezterm.on('format-tab-title', function(tab, tabs, _, effective, _, max_width)
-  local state = badge_cache[tab.window_id]
-  if state and state.tab_space and #tabs > 0 then
-    local share = math.max(1, math.floor(state.tab_space / #tabs))
-    max_width = math.min(max_width, share)
+-- Compare the actual input strings. A shell can change directory without
+-- changing its title or pane ID. Cache neither URL userdata nor a clipped name.
+local function cached_name(tab, pane, generation)
+  local manual = tab.tab_title
+  local title = manual == '' and pane and pane.title or ''
+  local cwd = manual == '' and pane and pane.current_working_dir or nil
+  local path = file_path(cwd)
+  local cached = titles[tab.tab_id]
+  local pane_id = pane and pane.pane_id
+  if cached and cached.generation == generation and cached.pane == pane_id and cached.manual == manual
+      and cached.title == title and cached.path == path then
+    return cached.name, cached.width
   end
-  local index = tab.tab_index + (state and state.mode == 'CMD' and 0 or 1)
-  local prefix = effective.show_tab_index_in_tab_bar and (index .. ': ') or ''
-  local pane = tab.active_pane
-  local cwd = tab.tab_title == '' and pane and pane.current_working_dir or nil
-  local name = tab_name(tab.tab_title, pane and pane.title or '', cwd)
-  local padding = max_width >= 8 and not effective.use_fancy_tab_bar and ' ' or ''
-  return wezterm.truncate_right(padding .. prefix .. name .. padding, max_width)
-end)
+  local name = tab_name(manual, title, path)
+  local width = wezterm.column_width(name)
+  -- Don't retain arbitrarily large application-supplied strings.
+  if #manual + #title + #(path or '') <= 4096 then
+    save_title(tab.tab_id, {
+      generation = generation, pane = pane_id, manual = manual, title = title,
+      path = path, name = name, width = width,
+    })
+  end
+  return name, width
+end
 
-wezterm.on('format-window-title', function(tab, pane, tabs, _, effective)
-  if not tab or not pane then return end
-  if effective.enable_tab_bar and not (effective.hide_tab_bar_if_only_one_tab and #tabs == 1) then
-    return -- Leave the native window title alone when the badge is visible.
+-- Both formatters run synchronously. Read the mode from the last status
+-- event because calling async window methods here would block the GUI.
+local function format_tab(tab, tabs, panes, effective, hover, max_width)
+  if bar_hidden(effective, #tabs) then return '' end
+  if ui.tab_title then return ui.tab_title(tab, tabs, panes, effective, hover, max_width) end
+  local state = windows[tab.window_id]
+  if state and state.tab_space and #tabs > 0 then
+    max_width = math.min(max_width, math.max(1, math.floor(state.tab_space / #tabs)))
   end
-  local state = badge_cache[tab.window_id]
-  local mode = state and state.mode or 'APP'
+  local index = tab.tab_index + (state and state.mode.prefix and 0 or 1)
+  local prefix = effective.show_tab_index_in_tab_bar and (index .. ': ') or ''
+  -- This prefix is ASCII. Skip even the directory lookup if only digits fit.
+  if max_width <= #prefix then return prefix:sub(1, max_width) end
+  local padding = max_width >= 8 and not effective.use_fancy_tab_bar and ' ' or ''
+  local name, width = cached_name(tab, tab.active_pane, state and state.generation)
+  local label = padding .. prefix .. name .. padding
+  if #prefix + 2 * #padding + width <= max_width then return label end
+  return wezterm.truncate_right(label, max_width)
+end
+
+local function format_window(tab, pane, tabs, panes, effective)
+  if not tab or not pane then return end
+  local state = windows[tab.window_id]
+  if state then state.count = #tabs end
+  if ui.window_title then return ui.window_title(tab, pane, tabs, panes, effective) end
+  if not bar_hidden(effective, #tabs) then return end
+  local mode = state and state.mode or modes.app
   local zoom = pane.is_zoomed and '[Z] ' or ''
   local position = #tabs > 1 and string.format('[%d/%d] ', tab.tab_index + 1, #tabs) or ''
   local name = tab.tab_title ~= '' and tab.tab_title or pane.title
-  return '[' .. mode .. '] ' .. zoom .. position .. plain_text(name)
-end)
+  return '[' .. mode.label .. '] ' .. zoom .. position .. plain_text(name)
+end
+wezterm.on('format-tab-title', format_tab)
+wezterm.on('format-window-title', format_window)
 
-local function update_badge(window, reload)
+local function update_status(window, reload)
   local id = window:window_id()
-  local state = badge_cache[id]
-  if not state then
-    -- Look up windows by ID, but reuse slots in a fixed cycle. A window
-    -- evicted here rebuilds its own colors on its next status update.
-    local old_id = badge_slots[next_badge_slot]
-    if old_id then badge_cache[old_id] = nil end
-    state = {}
-    badge_cache[id] = state
-    badge_slots[next_badge_slot] = id
-    next_badge_slot = next_badge_slot % badge_cache_limit + 1
-  elseif reload then
-    -- Keep the last known mode while the new palette loads. Title callbacks
-    -- can run during that yield, and an unchanged badge won't force a redraw.
-    -- Replace the entry so a pending lookup cannot overwrite the new colors.
-    state = { mode = state.mode }
-    badge_cache[id] = state
+  local state = windows[id]
+  if reload or not state then
+    -- Retain the displayed mode while effective_config yields. Replacing
+    -- the entry also isolates any in-flight read of the old palette.
+    state = save_window(id, {
+      generation = {}, -- Invalidate this window's cached names on their next use.
+      mode = state and state.mode or modes.app,
+      count = state and state.count,
+      published = state and state.published,
+    })
   end
-
   if not state.formatted then
     local effective = window:effective_config()
     state.formatted = format_badges(effective.resolved_palette)
     state.default_workspace = effective.default_workspace or 'default'
+    state.enable_tab_bar = effective.enable_tab_bar
+    state.hide_tab_bar_if_only_one_tab = effective.hide_tab_bar_if_only_one_tab
   end
   local name = window:active_key_table()
-  state.mode = table_modes[name] or (name and 'WEZ' or 'APP')
-  state.text = state.formatted[state.mode]
-  layout_status(id, state)
-  -- GUI calls can yield. Prefer a newer badge if a reload replaced this entry
-  -- while we were reading its palette. Never publish the old palette back into
-  -- the cache. An evicted entry can still submit text to keep polling alive.
-  local current = badge_cache[id]
-  -- WezTerm 20240203 schedules the next status poll through this call, including
-  -- when text is unchanged. Keep it; WezTerm itself skips redundant redraws.
-  local latest = current and current.text and current or state
-  window:set_left_status(latest.text)
-  window:set_right_status(latest.detail or '')
+  -- A reload that took over while we yielded owns the next write.
+  if windows[id] and windows[id] ~= state then return end
+  state.mode = modes[name] or (name and modes.wezterm or modes.app)
+  update_layout(id, state)
+  -- WezTerm 20240203 schedules the next poll even for an unchanged left
+  -- status. Keep that heartbeat so the prefix can time out on a quiet window.
+  window:set_left_status(state.formatted[state.mode])
+  local detail = state.detail or ''
+  if detail ~= state.published then
+    window:set_right_status(detail)
+    state.published = detail
+  end
 end
-wezterm.on('update-status', function(window)
-  update_badge(window, false)
-end)
--- Also fires when a window applies set_config_overrides.
-wezterm.on('window-config-reloaded', function(window)
-  update_badge(window, true)
-end)
+wezterm.on('update-status', function(window) update_status(window, false) end)
+wezterm.on('window-config-reloaded', function(window) update_status(window, true) end)
 
 -- Optional private overrides -----------------------------------------------
 -- Keep the option names for validation even if a profile deletes a field.
@@ -634,9 +753,20 @@ local function apply_local_profile(path)
 
   local apply_local = chunk()
   assert(type(apply_local) == 'function', 'wezterm.local.lua must return function(config, wezterm)')
-  apply_local(config, wezterm, app_shortcuts, bindings)
+  apply_local(config, wezterm, app_shortcuts, bindings, ui)
 end
 apply_local_profile(wezterm.config_dir .. '/wezterm.local.lua')
+
+for name, value in pairs(ui) do
+  assert(name == 'tab_title' or name == 'window_title' or name == 'right_status',
+    'Unknown ui option: ' .. tostring(name))
+  assert(type(value) == 'function', 'ui.' .. name .. ' must be a function')
+end
+
+local reference = build_reference()
+wezterm.on('show-wez-shortcuts', function(window, pane)
+  window:perform_action(reference, pane)
+end)
 
 -- Give the picker a usable choice when neither the platform nor the local
 -- file supplies a profile. Omitted args use the domain's default program.

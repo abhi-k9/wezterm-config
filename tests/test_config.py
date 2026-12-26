@@ -137,17 +137,52 @@ class ConfigTests(unittest.TestCase):
     def test_status_layout_workspace_and_mode_aware_titles(self):
         self.probe(scenario='layout')
 
+    def test_idle_status_work_is_bounded(self):
+        self.probe(scenario='idle')
+
+    def test_title_cache_invalidation_clipping_and_eviction(self):
+        self.probe(scenario='titles')
+
+    def test_rapid_mode_resize_and_visibility_changes(self):
+        self.probe(scenario='transitions')
+
+    def test_private_ui_formatters_and_validation(self):
+        self.probe(scenario='custom', local='''return function(config, w, shortcuts, bindings, ui)
+          ui.tab_title = function(tab, tabs, panes, effective, hover, width)
+            return w.truncate_right('Tab ' .. (tab.tab_index + 1), width)
+          end
+          ui.window_title = function(tab, pane) return 'Custom ' .. pane.title end
+          ui.right_status = function(mode, workspace) return mode .. ' ' .. workspace end
+        end''')
+        self.probe(local='''return function(config, w, shortcuts, bindings, ui)
+          ui.right_status = false
+        end''', expected_error='ui.right_status must be a function')
+        self.probe(local='''return function(config, w, shortcuts, bindings, ui)
+          ui.tab_titel = function() end
+        end''', expected_error='Unknown ui option: tab_titel')
+
     def test_tab_names_search_selection_and_cancellation(self):
         for triple in PLATFORMS:
             with self.subTest(triple=triple):
                 self.probe(triple=triple, scenario='selector')
 
     def test_help_and_bar_palette_commands_respect_remapping(self):
-        self.probe(scenario='help', local='''return function(config, w, options, bindings)
+        local = '''return function(config, w, options, bindings)
           bindings.toggle.key = 'F11'
           bindings.tab_bar.key = 'G'
           bindings.prefix.mods = 'CTRL|ALT'
-        end''')
+          for _, binding in ipairs(config.key_tables.wezterm_commands) do
+            if binding.key == 'c' then binding.key = 'a' end
+          end
+          for _, binding in ipairs(config.key_tables.wezterm) do
+            if binding.key == 'T' then binding.key = 'Y' end
+          end
+        end'''
+        for triple in PLATFORMS:
+            with self.subTest(triple=triple):
+                result = self.probe(scenario='help', triple=triple, local=local)
+                self.assertIn(('Y', 'CTRL|SHIFT'), wez_actions(result))
+                self.assertIn('a', [key['key'] for key in result['key_tables']['wezterm_commands']])
 
     def test_tab_bar_toggle_is_wez_only_on_all_platforms(self):
         for triple in PLATFORMS:
