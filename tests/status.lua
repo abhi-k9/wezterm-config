@@ -24,190 +24,21 @@ w.mux.get_window = function(id)
   return mux
 end
 
-local function check_badges()
-  local callback = assert(callbacks['update-status'], 'missing status callback')
-  local status, active_table
-  local config_reads, status_writes, right_writes = 0, 0, 0
-  -- Count palette lookups separately from writes to the tab bar. An idle
-  -- window must keep polling even when it can reuse the formatted colors.
-  local palette = { tab_bar = { active_tab = {
-    fg_color = '#181926', bg_color = '#c6a0f6',
-  } } }
-  local window = {
-    window_id = function() return 1 end,
-    active_key_table = function() return active_table end,
-    effective_config = function()
-      config_reads = config_reads + 1
-      return { resolved_palette = palette }
-    end,
-    set_right_status = function() right_writes = right_writes + 1 end,
-    set_left_status = function(_, value)
-      status_writes = status_writes + 1
-      status = value
-    end,
-  }
-  callback(window)
-  assert(status and status:find('APP'), 'APP badge missing on a fresh window')
-  for _ = 1, 500 do callback(window) end
-  assert(config_reads == 1, 'idle polls must reuse the effective palette')
-  -- This call is also WezTerm 20240203's status-poll heartbeat. Deduplicating
-  -- it in Lua stalls idle polling and can leave an expired prefix badge stuck.
-  assert(status_writes == 501, 'idle polls must preserve the status heartbeat')
-  assert(right_writes == 1, 'idle polls must not rewrite the right status')
-  active_table = 'wezterm'
-  callback(window)
-  assert(status:find('WEZ'), 'WEZ badge missing')
-  -- wezterm.format encodes #c6a0f6 as decimal RGB in the status string.
-  assert(status:find('198:160:246', 1, true), 'effective palette not used')
-  active_table = 'wezterm_commands'
-  callback(window)
-  assert(status:find('CMD'), 'pending command badge missing')
-  for name, label in pairs { copy_mode = 'COPY', search_mode = 'FIND' } do
-    active_table = name
-    callback(window)
-    assert(status:find(label), 'missing overlay label ' .. label)
-  end
-  assert(config_reads == 1, 'mode changes must reuse the formatted palette')
-  active_table = 'wezterm'
-  palette = { foreground = '#f5a97f', background = '#24273a' }
-  assert(callbacks['window-config-reloaded'], 'missing cache invalidation callback')(window)
-  assert(config_reads == 2, 'config/override reload must refresh the palette')
-  assert(status:find('245:169:127', 1, true), 'theme without tab colors must use terminal palette')
-  active_table = nil
-  callback(window)
-  assert(status:find('APP') and not status:find('WEZ'), 'APP badge must replace WEZ')
-  local second_status
-  callback({window_id=function() return 2 end,
-            active_key_table=function() return 'wezterm' end,
-            effective_config=function()
-              return {resolved_palette={foreground='#a6da95', background='#181926'}}
-            end,
-            set_right_status=function() end,
-            set_left_status=function(_, value) second_status=value end})
-  assert(second_status:find('WEZ') and second_status:find('166:218:149', 1, true),
-    'window palettes and modes must be independent')
-  callback(window)
-  assert(config_reads == 2 and status:find('APP'), 'another window must not invalidate this cache')
-  -- A config event can arrive while a previous GUI palette read is pending.
-  -- Simulate that interleaving: the older read must not repaint stale colors.
-  local race_window, race_status, reloaded
-  race_window = {
-    window_id=function() return 3 end,
-    active_key_table=function() return nil end,
-    effective_config=function()
-      local foreground = reloaded and '#00ff00' or '#ff0000'
-      if not reloaded then
-        reloaded = true
-        callbacks['window-config-reloaded'](race_window)
-      end
-      return {resolved_palette={foreground=foreground, background='#181926'}}
-    end,
-    set_right_status=function() end,
-    set_left_status=function(_, value) race_status=value end,
-  }
-  callback(race_window)
-  assert(race_status:find('0:255:0', 1, true), 'stale palette read overwrote reloaded colors')
-  callback(race_window)
-  assert(race_status:find('0:255:0', 1, true), 'reloaded colors must remain cached')
-
-  -- The first window remains cached until the 65th distinct window takes
-  -- its slot. On return it must pick up a fresh palette and keep polling.
-  local function visit(id)
-    callback {
-      window_id = function() return id end,
-      active_key_table = function() return nil end,
-      effective_config = function() return { resolved_palette = {} } end,
-      set_right_status = function() end,
-      set_left_status = function() end,
-    }
-  end
-  for id = 4, 64 do visit(id) end
-  callback(window)
-  assert(config_reads == 2, 'evicted a window before the cache filled')
-  visit(65)
-  palette = { foreground = '#010203', background = '#24273a' }
-  callback(window)
-  assert(config_reads == 3 and status:find('1:2:3', 1, true), 'evicted badge must rebuild')
-  callback(window)
-  assert(config_reads == 3, 'rebuilt badge must be cached')
-  visit(-1) -- A final status event may arrive after the mux window closed.
-end
-
-local function check_layout()
-  local left, right, active
-  local window = {
-    window_id = function() return 42 end,
-    active_key_table = function() return active end,
-    effective_config = function() return { resolved_palette = {}, default_workspace = 'home' } end,
-    set_left_status = function(_, value) left = value end,
-    set_right_status = function(_, value) right = value end,
-  }
-  local update = callbacks['update-status']
-  local pane = { title = 'nvim', is_zoomed = true, current_working_dir = w.url.parse 'file:///src/api' }
-  local tab = { window_id = 42, tab_id = 5, tab_index = 0, active_pane = pane, tab_title = '' }
-  local effective = { show_tab_index_in_tab_bar = true, enable_tab_bar = true }
-  local function title()
-    return callbacks['format-window-title'](tab, pane, mux:tabs(), {}, effective)
-  end
-  local function label()
-    local visible = { enable_tab_bar = true, show_tab_index_in_tab_bar = effective.show_tab_index_in_tab_bar }
-    return callbacks['format-tab-title'](tab, mux:tabs(), {}, visible, false, 24)
-  end
-
-  workspace, tab_count = 'home', 2
-  update(window)
-  assert(left:find('APP') and right == '' and title() == nil, 'default workspace should be quiet')
-  assert(label() == ' 1: api · nvim ', 'first direct tab label')
-  effective.enable_tab_bar = false
-  assert(title() == '[APP] [Z] [1/2] nvim', 'hidden bar must preserve zoom and position')
-  active = 'wezterm'
-  workspace = 'project'
-  update(window)
-  assert(right == ' [project] ' and title():find('[WEZ]', 1, true), 'missing workspace or mode')
-  local read_palette = window.effective_config
-  window.effective_config = function()
-    assert(title():find('[WEZ]', 1, true), 'title flickered to APP during override')
-    return read_palette()
-  end
-  callbacks['window-config-reloaded'](window)
-  window.effective_config = read_palette
-  active = 'wezterm_commands'
-  update(window)
-  assert(title():find('[CMD]', 1, true) and label():find('0: api', 1, true))
-  assert(right:find('Launcher') and right:find('Palette') and not right:find(workspace))
-  columns = 58
-  update(window)
-  assert(right:find('Palette') and not right:find('Launcher'), 'compact command hints')
-  columns, tab_count = 48, 4
-  title() -- WezTerm supplies a fresh tab snapshot before the status callback.
-  update(window)
-  assert(right == '' and left:find('CMD'), 'crowded bar must keep the mode')
-  assert(w.column_width(label()) <= 9, 'tabs must fit beside the badge')
-  active, tab_count = nil, 2
-  title()
-  columns = 120
-  workspace = string.rep('界', 30) .. '\27[31m'
-  update(window)
-  assert(w.column_width(right) <= 24 and right:find('…') and not right:find('\27'))
-  assert(label():find('1: api') and title():find('[APP]', 1, true), 'prefix did not clear')
-  effective.show_tab_index_in_tab_bar = false
-  assert(not label():find('1:'), 'local index preference ignored')
-  tab.tab_title = 'Build logs'
-  assert(title() == '[APP] [Z] [1/2] Build logs', 'manual title lost')
-  effective.enable_tab_bar, effective.hide_tab_bar_if_only_one_tab = true, true
-  assert(callbacks['format-window-title'](tab, pane, {tab}, {}, effective):find('[APP]', 1, true))
-  assert(title() == nil, 'native title should return with visible tabs')
-end
-
-local function fixture()
+local function fixture(id)
+  id = id or 7
   local view = {
-    left_writes = 0, right_writes = 0,
+    config_reads = 0, left_writes = 0, right_writes = 0,
     effective = { enable_tab_bar = true, show_tab_index_in_tab_bar = true, resolved_palette = {} },
   }
   local window = {
-    window_id = function() return 7 end,
+    window_id = function() return id end,
     active_key_table = function() return view.active end,
-    effective_config = function() return view.effective end,
+    effective_config = function()
+      view.config_reads = view.config_reads + 1
+      local effective = view.effective
+      if view.on_config_read then view.on_config_read() end
+      return effective
+    end,
     set_left_status = function(_, value)
       view.left, view.left_writes = value, view.left_writes + 1
     end,
@@ -216,7 +47,7 @@ local function fixture()
     end,
   }
   local pane = { pane_id = 1, title = 'nvim', current_working_dir = w.url.parse 'file:///src/api' }
-  local tab = { tab_id = 1, window_id = 7, tab_index = 0, active_pane = pane, tab_title = '' }
+  local tab = { tab_id = 1, window_id = id, tab_index = 0, active_pane = pane, tab_title = '' }
   view.tab, view.pane, view.tabs = tab, pane, { tab }
   function view.poll() callbacks['update-status'](window) end
   function view.reload() callbacks['window-config-reloaded'](window) end
@@ -226,7 +57,147 @@ local function fixture()
   function view.label(width)
     return callbacks['format-tab-title'](tab, view.tabs, {}, view.effective, false, width or 24)
   end
+  function view.set_tabs(count)
+    tab_count = count
+    view.tabs = mux:tabs()
+    return view.title() -- Supply the snapshot before the next poll.
+  end
   return view
+end
+
+local function check_badges()
+  local view = fixture(1)
+  view.effective.resolved_palette = { tab_bar = { active_tab = {
+    fg_color = '#181926', bg_color = '#c6a0f6',
+  } } }
+  view.poll()
+  assert(view.left:find('APP'), 'APP badge missing on a fresh window')
+  for _ = 1, 500 do view.poll() end
+  assert(view.config_reads == 1, 'idle polls must reuse the effective palette')
+  assert(view.left_writes == 501, 'idle polls must preserve the status heartbeat')
+  assert(view.right_writes == 1, 'idle polls must not rewrite the right status')
+
+  view.active = 'wezterm'
+  view.poll()
+  assert(view.left:find('WEZ') and view.left:find('198:160:246', 1, true), 'effective WEZ palette')
+  for name, label in pairs { wezterm_commands = 'CMD', copy_mode = 'COPY', search_mode = 'FIND' } do
+    view.active = name
+    view.poll()
+    assert(view.left:find(label), 'missing mode ' .. label)
+  end
+  assert(view.config_reads == 1, 'mode changes must reuse the formatted palette')
+  view.active = 'wezterm'
+  view.effective.resolved_palette = { foreground = '#f5a97f', background = '#24273a' }
+  view.reload()
+  assert(view.config_reads == 2 and view.left:find('245:169:127', 1, true), 'reload terminal palette')
+  view.active = nil
+  view.poll()
+  assert(view.left:find('APP') and not view.left:find('WEZ'), 'APP badge must replace WEZ')
+
+  local second = fixture(2)
+  second.active = 'wezterm'
+  second.effective.resolved_palette = { foreground = '#a6da95', background = '#181926' }
+  second.poll()
+  assert(second.left:find('WEZ') and second.left:find('166:218:149', 1, true), 'independent palettes')
+  view.poll()
+  assert(view.config_reads == 2 and view.left:find('APP'), 'another window invalidated the cache')
+
+  -- The oldest entry should survive 64 windows, then rebuild on demand.
+  for id = 3, 64 do fixture(id).poll() end
+  view.poll()
+  assert(view.config_reads == 2, 'evicted a window before the cache filled')
+  fixture(65).poll()
+  view.effective.resolved_palette = { foreground = '#010203', background = '#24273a' }
+  view.poll()
+  assert(view.config_reads == 3 and view.left:find('1:2:3', 1, true), 'evicted badge must rebuild')
+  view.poll()
+  assert(view.config_reads == 3, 'rebuilt badge must be cached')
+  fixture(-1).poll() -- A final event may arrive after the mux window closed.
+end
+
+local function check_reload()
+  -- Deliver a newer override while the original GUI palette read is pending.
+  local view = fixture()
+  view.effective.resolved_palette = { foreground = '#ff0000' }
+  view.on_config_read = function()
+    view.on_config_read = nil
+    view.effective = { resolved_palette = { foreground = '#00ff00' } }
+    view.reload()
+  end
+  view.poll()
+  assert(view.left:find('0:255:0', 1, true), 'stale palette overwrote reloaded colors')
+  assert(view.left_writes == 1, 'stale poll published after reload')
+  view.poll()
+  assert(view.config_reads == 2 and view.left:find('0:255:0', 1, true), 'new palette was not cached')
+end
+
+local function check_layout()
+  local view = fixture()
+  local effective = view.effective
+  view.pane.is_zoomed = true
+  effective.default_workspace = 'home'
+  workspace = 'home'
+  view.set_tabs(2)
+  view.poll()
+  assert(view.left:find('APP') and view.right == '' and view.title() == nil, 'default workspace')
+  assert(view.label() == ' 1: api · nvim ', 'first direct tab label')
+
+  view.active, workspace = 'wezterm', 'project'
+  view.poll()
+  assert(view.right == ' [project] ')
+  effective.enable_tab_bar = false
+  view.on_config_read = function()
+    assert(view.title() == '[WEZ] [Z] [1/2] nvim', 'mode, zoom or position lost during override')
+  end
+  view.reload()
+  view.on_config_read = nil
+  assert(view.right == '', 'hidden bar should clear the workspace')
+  view.active = 'wezterm_commands'
+  view.poll()
+  assert(view.title():find('[CMD]', 1, true))
+  effective.enable_tab_bar = true
+  view.reload()
+  assert(view.label():find('0: api', 1, true))
+  assert(view.right:find('Launcher') and view.right:find('Palette') and not view.right:find(workspace))
+  columns = 58
+  view.poll()
+  assert(view.right:find('Palette') and not view.right:find('Launcher'), 'compact command hints')
+  columns = 48
+  view.set_tabs(4)
+  view.poll()
+  assert(view.right == '' and view.left:find('CMD'), 'crowded bar must keep the mode')
+  assert(w.column_width(view.label()) == 9, 'round the 38 available cells down across four tabs')
+  assert(view.label(3) == '0: ', 'honor a smaller width supplied by WezTerm')
+
+  view.active, columns = nil, 120
+  view.set_tabs(2)
+  workspace = string.rep('界', 30) .. '\27[31m'
+  view.poll()
+  assert(w.column_width(view.right) <= 24 and view.right:find('…') and not view.right:find('\27'))
+  assert(view.label():find('1: api') and view.left:find('APP'), 'prefix did not clear')
+  effective.show_tab_index_in_tab_bar = false
+  assert(not view.label():find('1:'), 'local index preference ignored')
+  view.tab.tab_title = 'Build logs'
+  effective.enable_tab_bar = false
+  assert(view.title() == '[APP] [Z] [1/2] Build logs', 'manual title lost')
+end
+
+local function check_auto_hide()
+  local view = fixture()
+  workspace = 'project'
+  view.effective.hide_tab_bar_if_only_one_tab = true
+  view.poll() -- Cold start before the first native title.
+  assert(view.right == '' and lists == 1, 'cold start should respect auto-hide')
+  view.set_tabs(2)
+  view.poll()
+  assert(view.title() == nil and view.right == ' [project] ')
+  assert(view.set_tabs(1) == '[APP] nvim')
+  local reads = lookups
+  view.poll()
+  assert(view.right == '' and view.label() == '' and lookups == reads)
+  assert(view.set_tabs(2) == nil)
+  view.poll()
+  assert(view.right == ' [project] ' and view.label() == ' 1: api · nvim ', 'stale auto-hide layout')
 end
 
 local function check_idle()
@@ -239,9 +210,7 @@ local function check_idle()
     return width(value)
   end
   for _, count in ipairs { 1, 10, 50, 100 } do
-    tab_count = count
-    view.tabs = mux:tabs()
-    view.title()
+    view.set_tabs(count)
     view.poll()
     local scans, writes, widths = lists, view.right_writes, measures
     for _ = 1, 100 do view.poll() end
@@ -388,6 +357,8 @@ end
 return {
   hints = check_hints,
   badges = check_badges,
+  reload = check_reload,
+  auto_hide = check_auto_hide,
   layout = check_layout,
   idle = check_idle,
   titles = check_titles,

@@ -8,12 +8,19 @@
   20240203 uses the left status call to schedule another poll, even when
   the text is unchanged. Without it, **CMD** can stay visible after the
   two-second prefix expires. Publish the right side only when it changes.
-- **Layout.** The window title event supplies the tab count, even when
-  the bar is hidden. A visible bar can enumerate tabs once if the first
-  poll arrives before that event. Recompute layout on a change to width,
-  count, mode or workspace. Skip mux layout reads while the bar is hidden.
+- **Reloads.** `initialize_window` installs the new state before reading
+  the effective configuration. That read can yield. A title callback in
+  the meantime still sees the previous mode. When the older poll resumes,
+  it must leave the new palette and status alone.
+- **Layout.** `tab_count` holds the latest window title snapshot, even
+  when the bar is hidden. `layout_count` records how many tabs the last
+  width calculation covered. A change to the count, width, mode or
+  workspace triggers a new calculation. The first poll can enumerate
+  tabs once if it arrives before a title event. Once the bar is known
+  to be hidden, skip mux layout reads.
 - **Titles.** Skip invisible labels and avoid reading the directory when
-  only the index fits. For visible automatic names, compare the actual
+  only the index fits. Manual names also skip the pane title and directory
+  in the fuzzy selector. For visible automatic names, compare the actual
   directory path on each call. A shell can change folders without changing
   its title. Also check the tab and pane IDs, manual name and pane title.
   Measure the full name once and clip the final label to the current cell
@@ -59,9 +66,44 @@ can reflect machine load and timer precision.
 
 ## Measurements
 
-Linux x86-64, WezTerm `20240203-110809-5046fc22`. Each value is the median
-of three paired runs against [the previous configuration](https://github.com/abhi-k9/wezterm-config/commit/f08da31615103c472c875e867362596148e365e2).
-Times are **microseconds of process CPU per callback workload**.
+Both comparisons used WezTerm `20240203-110809-5046fc22` on Linux x86-64.
+Times are **microseconds of process CPU per callback workload**. Compare
+revisions within each run because machine load varies between sessions.
+
+### Simplification check
+
+The baseline was [9b48d1c](https://github.com/abhi-k9/wezterm-config/commit/9b48d1c4b293b6274e7483b013a79492374efc64).
+The first two columns of timings show medians from ten pairs of benchmark
+runs on the same CPU core, reversing the order each pair. To investigate
+timing variation, a separate check loaded both revisions in one WezTerm
+process and alternated the same workloads for 40 pairs of samples. The
+last two columns show the medians from that check.
+
+| Workload | Before | After | Same process before | Same process after |
+| --- | ---: | ---: | ---: | ---: |
+| Visible rebuild, 1 tab | 3.647 | 3.525 | 3.717 | 3.537 |
+| Visible rebuild, 10 tabs | 42.143 | 40.055 | 47.145 | 40.351 |
+| Visible rebuild, 50 tabs | 60.858 | 55.198 | 68.318 | 62.640 |
+| Visible rebuild, 100 tabs | 125.095 | 116.615 | 134.205 | 102.960 |
+| Wide rebuild, 100 tabs | 351.890 | 350.340 | 343.470 | 321.000 |
+| Hidden rebuild, 100 tabs | 36.070 | 40.690 | 34.655 | 33.860 |
+| Idle default workspace, 100 tabs | 0.520 | 0.561 | 0.627 | 0.599 |
+| Idle named workspace, 1 tab | 0.550 | 0.557 | 0.559 | 0.603 |
+| Idle named workspace, 100 tabs | 0.529 | 0.482 | 0.528 | 0.561 |
+| CMD poll, 1 tab | 0.538 | 0.556 | 0.539 | 0.533 |
+| CMD poll, 100 tabs | 0.512 | 0.506 | 0.573 | 0.600 |
+| Hidden CMD poll, 100 tabs | 0.300 | 0.302 | 0.337 | 0.344 |
+
+Visible rebuilds took less CPU in both comparisons. Hidden rebuilds varied
+in direction and all poll medians changed by less than 0.05 µs. Estimated
+Lua bytes per operation stayed the same in all twelve workloads. The warm
+heap in the separate processes grew from **214.9 to 215.6 KiB**.
+
+### Original caching changes
+
+These are the medians of three paired runs comparing
+[f08da31](https://github.com/abhi-k9/wezterm-config/commit/f08da31615103c472c875e867362596148e365e2)
+with [9b48d1c](https://github.com/abhi-k9/wezterm-config/commit/9b48d1c4b293b6274e7483b013a79492374efc64).
 
 | Workload | Before | After | Reduction |
 | --- | ---: | ---: | ---: |

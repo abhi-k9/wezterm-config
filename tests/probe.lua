@@ -42,8 +42,14 @@ local function check_selector()
   local function add(id, manual, title, cwd, expected)
     local pane = {
       title = title, current_working_dir = cwd,
-      get_title = function() return title end,
-      get_current_working_dir = function() return cwd end,
+      get_title = function()
+        assert(manual == '', 'manual tab read the pane title')
+        return title
+      end,
+      get_current_working_dir = function()
+        assert(manual == '', 'manual tab read the directory')
+        return cwd
+      end,
     }
     local tab = {
       tab_id = function() return id end,
@@ -61,6 +67,9 @@ local function check_selector()
   add(22, '', 'nvim', {scheme='file', file_path='C:\\src\\web\\'}, 'web · nvim')
   add(35, 'Manual', 'bash', {scheme='file', file_path='/ignore'}, 'Manual')
   add(36, '', 'shell', nil, 'shell')
+  add(42, '', '', {scheme='file', file_path='C:\\src\\logs'}, 'logs')
+  add(43, '', 'cmd', {scheme='file', file_path='C:\\'}, 'cmd')
+  add(44, 'Build\27[31m', 'shell', nil, 'Build [31m')
   add(41, '', 'bash', w.url.parse 'file:///home/sh', 'sh · bash')
   add(37, '', 'shell', w.url.parse 'https://example.org/private', 'shell')
   add(38, '', 'shell', w.url.parse 'file:///', 'shell')
@@ -80,7 +89,7 @@ local function check_selector()
   assert(#selected == 1 and selected[1] == 22, 'selection must follow tab ID')
 end
 
-local function check_help()
+local function shortcut_text()
   local palette = {}
   for _, entry in ipairs(callbacks['augment-command-palette']()) do
     palette[entry.brief] = entry.action
@@ -91,17 +100,22 @@ local function check_help()
   show({perform_action = function(_, action) selector = action.InputSelector end}, {})
   local labels = {}
   for _, row in ipairs(selector.choices) do table.insert(labels, row.label) end
-  local text = table.concat(labels, '\n')
+  assert(selector.fuzzy)
+  callbacks[selector.action.EmitEvent]({}, {}, nil, labels[1]) -- Help entries never run actions.
+  return table.concat(labels, '\n')
+end
+
+local function check_help()
+  local text = shortcut_text()
   for _, key in ipairs { 'CTRL+SHIFT+F11', 'CTRL+SHIFT+G', 'CTRL+ALT+Space', 'Shift+Tab' } do
     assert(text:find(key, 1, true), 'missing shortcut ' .. key)
   end
-  assert(selector.fuzzy)
+  assert(text:find('h j k l / arrows', 1, true))
   assert(text:find('Prefix  a / b / n', 1, true), 'prefix help ignored changed key')
   assert(text:find('Ctrl+Shift+Y / N / W', 1, true), 'direct help ignored changed key')
   assert(text:find('Ctrl+Shift+1..8 / 9', 1, true))
   local mac = w.target_triple:find('apple') ~= nil
   assert((text:find('Cmd+C / V / F', 1, true) ~= nil) == mac)
-  callbacks[selector.action.EmitEvent]({}, {}, nil, labels[1]) -- Help entries never run actions.
 end
 
 local function toggle_actions()
@@ -223,6 +237,8 @@ local function inspect_config()
     result.inactive = config.inactive_pane_hsb
   elseif scenario == 'selector' then
     check_selector()
+  elseif scenario == 'remapped_help' then
+    result.help = shortcut_text()
   elseif scenario == 'help' then
     check_help()
     checks.hints()

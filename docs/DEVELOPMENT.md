@@ -45,7 +45,8 @@ wezterm --config-file ./.wezterm.lua start --always-new-process
 | Change | Starting point |
 | --- | --- |
 | Shared appearance, shell choices or menus | [`.wezterm.lua`](../.wezterm.lua) defines these before input routing. |
-| Shortcut | `wez_keys` holds direct WEZ keys and `commands` holds the [prefix commands](INPUT.md#prefix-commands). |
+| Shortcut | Use `add_wez` for direct WEZ bindings. `add_window_keys` shares font and tab actions with macOS. `commands` holds [prefix commands](INPUT.md#prefix-commands). |
+| Mode or tab label | Start with `initialize_window`, `update_layout` or `tab_name`. Review [what to preserve](development/PERFORMANCE.md#what-to-preserve) before changing a callback. |
 | Per-machine preferences | Use the [private profile](setup/PROFILE.md) and [shortcut examples](input/CUSTOMIZE.md). Keep the tracked [template](../wezterm.local.lua) safe to load unchanged. |
 | Behavior test | [test_config.py](../tests/test_config.py) runs [probe.lua](../tests/probe.lua) with WezTerm. Try `probe(local=...)` for a temporary profile or `scenario='rename'` for the palette callback. |
 | User-facing behavior | Update the [shortcut reference](INPUT.md), its linked task guides and the relevant [offline sheets](../cheatsheets/README.md). |
@@ -55,8 +56,8 @@ wezterm --config-file ./.wezterm.lua start --always-new-process
 ```mermaid
 flowchart TD
   Shared["Build shared defaults and key tables"] --> Local["Apply adjacent wezterm.local.lua if present"]
-  Local --> Help["Validate formatters and build help and hints"]
-  Help --> Final["Fill an empty launch menu and validate shortcut options"]
+  Local --> Validate["Validate formatters and shortcuts"]
+  Validate --> Final["Build help and hints and fill an empty launch menu"]
   Final --> Global["Prepend enabled APP clipboard defaults"]
   Global --> APP["Start in APP"]
   APP -->|Ctrl+Shift+F12| WEZ["WEZ controls"]
@@ -67,7 +68,10 @@ flowchart TD
 
 - **Profiles.** The loader accepts Lua source, including a UTF-8 BOM.
   Only a missing file is optional. The function edits shared defaults
-  in place before WezTerm resolves the final keymap.
+  in place. `validate_formatters` and `validate_shortcuts` check those
+  edits before `finalize_config` builds the reference and fills in defaults.
+  Generated clipboard bindings come first so a local binding for the same
+  normalized chord wins.
 - **Key routing.** APP has an empty key-table stack. WEZ pushes `wezterm`
   and the prefix adds `wezterm_commands` for one command or two seconds.
   Unmatched keys fall through to lower tables, global bindings and finally
@@ -77,20 +81,20 @@ flowchart TD
   `enable_tab_bar` setting for one window and preserves its other overrides.
   Applying overrides clears the key stack on WezTerm 20240203, so the
   handler restores WEZ if needed. A regular reload still returns to APP.
-- **Mode and layout.** `update_status` reads the mode every 200 ms.
-  Keep the left status call on every poll so WezTerm 20240203 schedules
-  the next one. `update_layout` reuses the right side and tab width budget
-  when inputs match. Both title formatters run synchronously and read the
-  last known mode. Use [profile formatters](setup/PROFILE.md#customize-titles-and-status)
-  for private changes.
+- **Mode and layout.** `initialize_window` reads the effective config on
+  first use and reload. `update_status` polls the mode every 200 ms. Both
+  title formatters run synchronously and read the last known mode. Use
+  [profile formatters](setup/PROFILE.md#customize-titles-and-status) for private changes.
 - **Tab names.** `tab_name` serves both the bar and the fuzzy selector.
   Cache only the full bar name and its width. Index, padding and clipping
-  depend on the current frame. The selector reads live names and keeps
+  depend on the current frame. A manual name skips the pane title and
+  directory lookups. The selector reads live names and keeps
   tab IDs so reordering or closing tabs cannot redirect a choice.
 - **Shortcuts.** `key` associates shared bindings with help groups.
-  `build_reference` builds the selector and measures CMD hints once after
-  private edits. When changing a binding, check its group and description
-  and update the [offline keymap](../cheatsheets/wezterm-keymap.html).
+  `add_direct_help` pairs each group with its description. Within a group,
+  the description must follow the order of the keys. `build_reference`
+  creates the selector and measures CMD hints once after private edits.
+  Check the shared and macOS rows and update the [offline keymap](../cheatsheets/wezterm-keymap.html).
 - **Rename prompt.** The callback is registered once before private callbacks.
   It finds the tab through the original pane when the user submits. A closed
   pane or canceled prompt leaves other tabs alone.
@@ -117,9 +121,11 @@ Changes limited to Markdown and offline sheets skip that job.
 The suite uses WezTerm's Lua API to check for shortcut collisions and
 test profile errors, clipboard switches, tab and window titles, layout,
 palette callbacks and high contrast. It simulates OS branches and GUI events.
-[Status tests](../tests/status.lua) check cache eviction and count operations
-on repeated polls. For changes to these callbacks, [run the benchmark](development/PERFORMANCE.md)
-and compare both time and memory.
+The [status tests](../tests/status.lua) share a `fixture()` for simulated
+windows and panes. Use `view.set_tabs(count)` to deliver the title snapshot,
+`view.poll()` for an ordinary update and `view.reload()` after an override.
+Count calls to check which work the config skips. For callback changes,
+[run the benchmark](development/PERFORMANCE.md) and compare time and memory.
 
 ## Verify on each machine
 

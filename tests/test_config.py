@@ -134,6 +134,12 @@ class ConfigTests(unittest.TestCase):
     def test_badge_cache_polling_reload_and_eviction(self):
         self.probe(scenario='badges')
 
+    def test_pending_status_read_cannot_overwrite_newer_palette(self):
+        self.probe(scenario='reload')
+
+    def test_auto_hide_follows_title_snapshot_without_resizing(self):
+        self.probe(scenario='auto_hide')
+
     def test_status_layout_workspace_and_mode_aware_titles(self):
         self.probe(scenario='layout')
 
@@ -183,6 +189,16 @@ class ConfigTests(unittest.TestCase):
                 result = self.probe(scenario='help', triple=triple, local=local)
                 self.assertIn(('Y', 'CTRL|SHIFT'), wez_actions(result))
                 self.assertIn('a', [key['key'] for key in result['key_tables']['wezterm_commands']])
+
+    def test_help_expands_remapped_arrow_keys_and_digits(self):
+        result = self.probe(scenario='remapped_help', local='''return function(config)
+          for _, binding in ipairs(config.key_tables.wezterm_commands) do
+            if binding.key == 'LeftArrow' then binding.mods = 'CTRL' end
+            if binding.key == '3' then binding.key = 'g' end
+          end
+        end''')
+        self.assertIn('h j k l / Ctrl+LeftArrow / RightArrow / DownArrow / UpArrow', result['help'])
+        self.assertIn('Prefix  0 / 1 / 2 / g / 4 / 5 / 6 / 7 / 8 / 9', result['help'])
 
     def test_tab_bar_toggle_is_wez_only_on_all_platforms(self):
         for triple in PLATFORMS:
@@ -450,6 +466,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(keys['c']['action']['SpawnTab'], 'CurrentPaneDomain')
         self.assertIn('WORKSPACES', keys['w']['action']['ShowLauncherArgs']['flags'])
         self.assertEqual(keys['[']['action'], 'ActivateCopyMode')
+
+    def test_macos_window_shortcuts_match_shared_actions(self):
+        keys = wez_actions(self.probe(triple='aarch64-apple-darwin'))
+        for key in ('F', 'R', 'T', 'N', 'W', 'phys:Equal', 'phys:Minus', 'phys:0'):
+            with self.subTest(key=key):
+                cmd_key = key.lower() if len(key) == 1 else key
+                self.assertEqual(keys[(cmd_key, 'SUPER')], keys[(key, 'CTRL|SHIFT')])
+        self.assertEqual(keys[('p', 'SUPER|SHIFT')], keys[('P', 'CTRL|SHIFT')])
+        self.assertEqual(keys[('phys:Equal', 'SUPER|SHIFT')], keys[('phys:Equal', 'SUPER')])
 
     def test_mac_close_is_wez_only_and_clipboard_extensions_are_global(self):
         result = self.probe(triple='aarch64-apple-darwin')
