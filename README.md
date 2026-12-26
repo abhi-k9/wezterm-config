@@ -5,7 +5,7 @@ Use your usual shell on Windows, Linux or macOS. The bottom tab bar shows
 WezTerm shortcuts, then press it again to return to APP. Zellij and Neovim
 are optional.
 
-[Install](docs/SETUP.md) · [Update](docs/setup/UPDATE.md) · [Shortcut reference](docs/INPUT.md) · [Troubleshoot](docs/setup/TROUBLESHOOTING.md) · [Offline cheatsheets](cheatsheets/README.md)
+[Install with Git or a ZIP](docs/SETUP.md) · [Update](docs/setup/UPDATE.md) · [Shortcut reference](docs/INPUT.md) · [Troubleshoot](docs/setup/TROUBLESHOOTING.md) · [Offline cheatsheets](cheatsheets/README.md)
 
 ## First five minutes
 
@@ -21,10 +21,11 @@ new window with the default shortcuts. To tick boxes as you go, open the
 
 | I want to… | Start here |
 | --- | --- |
+| Find a shortcut | In WEZ, press **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS), then choose **Show WEZ shortcuts**. Type to filter. **Escape** closes help. |
 | Copy or paste | Copy a selection with **Ctrl+Shift+C**. Paste with **Ctrl+Shift+V**. On macOS use **Cmd+C** or **Cmd+V**. [Clipboard tips](docs/input/TERMINAL.md#clipboard) |
 | Open a tab | In WEZ, **Ctrl+Shift+T** (**Cmd+T** on macOS) opens the profile picker. For the default shell, press **Ctrl+Shift+Space**, release, then **c**. [Tabs and workspaces](docs/input/TABS.md) |
-| [Switch tabs by name](docs/input/TABS.md#switch-tabs-by-name) | In WEZ, press **Shift+Tab**, type part of the title and press **Enter**. |
-| [Hide or show the bottom tab bar](docs/input/TABS.md#hide-or-show-the-bottom-tab-bar) | In WEZ, press **Ctrl+Shift+B**. Press it again to bring back the tabs and mode badge in this window. |
+| [Switch tabs by name](docs/input/TABS.md#switch-tabs-by-name) | In WEZ, press **Shift+Tab**, type part of the title or folder name and press **Enter**. |
+| [Hide or show the bottom tab bar](docs/input/TABS.md#hide-or-show-the-bottom-tab-bar) | In WEZ, press **Ctrl+Shift+B**. The mode moves to the window title. Press the shortcut again to bring back the tabs. |
 | Split a pane or change focus | Use the [WEZ prefix commands](docs/INPUT.md#prefix-commands). |
 | Find earlier output | [Search and scroll](docs/input/TERMINAL.md#find-earlier-output) in the pane that produced it. |
 | Use Zellij and Neovim | [Choose which program receives a key](docs/INPUT.md#using-zellij-and-neovim). |
@@ -32,7 +33,7 @@ new window with the default shortcuts. To tick boxes as you go, open the
 
 ## Reload configuration
 
-WezTerm watches the installed files for edits. After a Git pull,
+WezTerm watches the installed files for edits. After [downloading an update](docs/setup/UPDATE.md),
 [install the updated shared file](docs/setup/APPLY.md) before reloading.
 
 - [ ] If the badge says **APP**, press **Ctrl+Shift+F12**. Wait for **WEZ**.
@@ -47,6 +48,7 @@ Keep your [private profile](docs/setup/PROFILE.md) beside the installed
 `.wezterm.lua`. The repository's [wezterm.local.lua](wezterm.local.lua) is
 a public example. You can [add launch profiles](docs/setup/PROFILE.md#add-a-launch-profile)
 and [customize shortcuts](docs/input/CUSTOMIZE.md) without editing the shared file.
+For a more readable display, try [higher contrast](docs/setup/PROFILE.md#use-higher-contrast).
 
 To undo changes, [roll back or uninstall](docs/setup/UNINSTALL.md).
 [Cleaning up old files](docs/setup/CLEANUP.md) is optional.

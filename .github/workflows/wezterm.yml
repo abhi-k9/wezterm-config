@@ -3,7 +3,13 @@ name: WezTerm configuration
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'cheatsheets/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'cheatsheets/**'
 
 permissions:
   contents: read

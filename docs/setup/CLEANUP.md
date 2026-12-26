@@ -3,7 +3,7 @@
 [Setup](../SETUP.md) · [Update](UPDATE.md) · [Roll back or uninstall](UNINSTALL.md)
 
 Cleanup is optional. If WezTerm works and you plan to update again, keep
-the checkout, the installed files and at least one working backup. Keep
+the source folder, the installed files and at least one working backup. Keep
 your original pre-install backup if you may want to return to it.
 
 ## Inspect files in your home directory
@@ -45,6 +45,11 @@ dir /a /b "%USERPROFILE%\.wezterm.lua*" "%USERPROFILE%\wezterm.local.lua*" "%USE
 | `wezterm-config` | [Check the checkout](#check-the-checkout) before removing this folder. |
 
 ## Check the checkout
+
+**Downloaded a ZIP?** Check each extracted folder for your own files or edits.
+Keep any offline sheets you use. With a regular installed copy, you can
+[remove the reviewed downloads](#remove-only-what-you-reviewed) and skip the
+Git checks. Keep any folder your active configuration still points to.
 
 Removing the checkout also removes its offline cheatsheets and local Git
 history. A regular installed copy continues to work. If you launch with

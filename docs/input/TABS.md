@@ -9,9 +9,14 @@ release it and press the next key within two seconds.
 ## Hide or show the bottom tab bar
 
 - [ ] In **WEZ**, press **Ctrl+Shift+B**. Wait for the tab bar and mode
-  badge to disappear. Your tabs stay open and **Ctrl+Tab** still works.
+  badge to disappear. Look for **[WEZ]** in the native window title.
+  Your tabs stay open and **Ctrl+Tab** still works.
 - [ ] Press **Ctrl+Shift+B** again. The bar returns with the **WEZ** badge.
   Other windows keep their own settings.
+
+You can also choose **Toggle bottom tab bar** in the [command palette](#command-palette-and-history).
+If fullscreen or your window manager hides the title, leave fullscreen or
+keep the bar visible to see the mode.
 
 The bar stays hidden across mode changes and configuration reloads.
 After a reload you’re in **APP**, where the shortcut goes to the application.
@@ -51,6 +56,18 @@ highlight a match, then press **Enter** to switch or **Escape** to cancel.
 
 In **APP**, **Shift+Tab** goes to the application as usual.
 
+The bar and **Shift+Tab** share the same automatic names. For instance,
+two tabs running Neovim might show `api · nvim` and `web · nvim`. Type
+`web` to find the second one. The bar shortens long names to fit. The
+picker searches the full label.
+
+- A [manual name](#check-a-tab-rename) takes priority until you clear it.
+- When WezTerm knows the working directory, the config adds only its last
+  folder name. It keeps the pane title alone when no folder is available.
+  A shell or remote application can set its own title or report a directory.
+- The combined launcher (prefix, then `p`) uses WezTerm’s built-in titles.
+  Use **Shift+Tab** for folder searches.
+
 ## Command palette and history
 
 Press **Ctrl+Shift+P** (**Cmd+Shift+P** on macOS). Type part of an
@@ -58,6 +75,8 @@ action name or leave the search empty to repeat a previous choice.
 
 | Search for | Result |
 | --- | --- |
+| **Show WEZ shortcuts** | Filter a read-only list by key or action. Escape closes it. The mode, prefix and bar entries reflect [named remaps](CUSTOMIZE.md#remap-the-toggle-or-prefix). Other entries show shared defaults. |
+| **Toggle bottom tab bar** | Hide or restore this window’s tabs. |
 | **Rename tab** | Type a title and press Enter. Submit an empty title to restore automatic naming. |
 | **Switch tab by name** | Open the same picker as `Shift+Tab`. |
 | **Switch workspace by name** | Filter workspaces by typing immediately. |
@@ -103,6 +122,10 @@ is missing, create it in a shell on the machine running WezTerm.
 
 A WezTerm workspace groups windows. A domain determines where a program
 runs, for example locally or on a configured remote host.
+
+Look on the right of the bar for the workspace name. The default workspace
+stays unlabeled. A long name shortens as the window narrows, then disappears
+to leave room for tabs. During **CMD**, key hints take its place.
 
 - [ ] Note your current tabs. Press the prefix, then `w` and choose
   **Create new Workspace**. A new window opens with its own shell.

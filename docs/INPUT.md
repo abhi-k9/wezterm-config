@@ -2,10 +2,19 @@
 
 [Home](../README.md) · [Tabs and workspaces](input/TABS.md) · [Terminal editing and history](input/TERMINAL.md) · [Customize shortcuts](input/CUSTOMIZE.md) · [Printable sheets](../cheatsheets/README.md)
 
-Check the badge in the bottom tab bar. **Ctrl+Shift+F12** toggles APP and
+Check the badge in the bottom tab bar or the [window title](input/TABS.md#hide-or-show-the-bottom-tab-bar)
+when the bar is hidden. **Ctrl+Shift+F12** toggles APP and
 WEZ for every tab and pane in the current window. Other windows keep
 their own mode. New windows and [reloaded configurations](../README.md#reload-configuration)
 start in APP.
+
+| Label | What handles your keys |
+| --- | --- |
+| **APP** | Your shell, editor or multiplexer, with the exceptions below. |
+| **WEZ** | WezTerm shortcuts. Other keys still reach the application. |
+| **CMD** | WezTerm is waiting for one [prefix command](#prefix-commands). |
+| **COPY** | WezTerm [keyboard selection](input/TERMINAL.md#keyboard-selection). |
+| **FIND** | WezTerm [search](input/TERMINAL.md#search-in-wezterm). |
 
 Jump to [APP keys](#keys-available-in-app), [WEZ shortcuts](#wez-shortcuts),
 [prefix commands](#prefix-commands) or [Zellij and Neovim](#using-zellij-and-neovim).
@@ -26,7 +35,9 @@ Both remain available in WEZ. Other keys, including plain `Ctrl+C`, `Ctrl+V`,
 ## WEZ shortcuts
 
 Press **Ctrl+Shift+F12** once if you're in APP. The APP defaults above
-also work here. Unassigned keys still reach the application.
+also work here. For searchable help, press **Ctrl+Shift+P** (**Cmd+Shift+P**
+on macOS), choose **Show WEZ shortcuts** and type part of an action or key.
+Press **Escape** to return without running a command.
 
 | Action | Shortcut | Also on macOS |
 | --- | --- | --- |
@@ -55,7 +66,8 @@ Try the prefix with the launcher first. This leaves your tabs unchanged.
 - [ ] Check the bottom badge. If it says **APP**, press **Ctrl+Shift+F12**
   once. Wait for **WEZ**.
 - [ ] Press **Ctrl+Shift+Space** and release it. The badge briefly reads
-  **WEZ · CMD**. If it returns to WEZ before you choose a key, repeat the prefix.
+  **CMD**. Common commands appear on the right when space permits.
+  If the badge returns to WEZ before you choose a key, repeat the prefix.
 - [ ] Press `p` within **two seconds**. The launcher opens. Press **Escape**
   to dismiss it. You should be back in **WEZ**.
 
@@ -76,9 +88,16 @@ For each action below, press the prefix again and then the listed key.
 | `?` or `r` | Open the command palette or reload. |
 | `Escape` | Cancel the prefix and send one Escape to the application. |
 
-**Tab numbers start at 0.** Both the prefix followed by `0` and the
-shortcut `Ctrl+Shift+1` select the first tab. The prefix followed by `9`
-selects the tenth tab, while `Ctrl+Shift+9` selects the last.
+**Follow the number on the tab.** The bar normally counts from **1**.
+During **CMD** it counts from **0** until you press a key or the prefix
+expires. Your existing shortcuts still work.
+
+| Target | In WEZ | After the prefix |
+| --- | --- | --- |
+| First tab | `Ctrl+Shift+1` | `0` |
+| Eighth tab | `Ctrl+Shift+8` | `7` |
+| Tenth tab | Use `Shift+Tab` to search | `9` |
+| Last tab, regardless of count | `Ctrl+Shift+9` | Use the displayed index if it fits one digit |
 
 A command or timeout ends the prefix. An unknown key follows normal WEZ
 routing. Plain F12 still passes through. WezTerm's pickers, copy mode and

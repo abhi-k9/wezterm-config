@@ -42,8 +42,9 @@ WezTerm history. Save important logs to a file.
 
 ### Search in WezTerm
 
-- [ ] In WEZ, press **Ctrl+Shift+F** (**Cmd+F** on macOS). The search
-  field opens with the current selection, if any. **Ctrl+U** empties it.
+- [ ] In WEZ, press **Ctrl+Shift+F** (**Cmd+F** on macOS). The badge
+  reads **FIND**. The search field opens with the current selection, if any.
+  **Ctrl+U** empties it.
 - [ ] Type a word visible in this pane. Matching text is highlighted.
   If needed, **Ctrl+R** changes the matching mode, including regular expressions.
 - [ ] With multiple matches, press **Ctrl+N** and **Ctrl+P**. The active
@@ -66,7 +67,8 @@ These keys assume [the companion config and default keymap](../INPUT.md#using-ze
 ## Keyboard selection
 
 In WEZ, press **Ctrl+Shift+Space**, release it, then press `[` to enter
-copy mode. You can navigate output here without editing a command.
+copy mode. The badge reads **COPY**. You can navigate output here without
+editing a command.
 
 | Task | Keys |
 | --- | --- |

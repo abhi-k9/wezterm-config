@@ -32,6 +32,25 @@ end
 local ok, config = pcall(dofile, source)
 io.open = original_open
 
+-- show-keys has no mux. Use the same window IDs as the GUI stand-ins,
+-- with a controllable set of tabs and a mutable width for resize checks.
+local columns, workspace, tab_count = 120, 'default', 1
+local mux = {
+  get_workspace = function() return workspace end,
+  active_tab = function()
+    return { get_size = function() return { cols = columns } end }
+  end,
+  tabs = function()
+    local tabs = {}
+    for i = 1, tab_count do tabs[i] = {} end
+    return tabs
+  end,
+}
+w.mux.get_window = function(id)
+  if id == -1 then error('closed window') end
+  return mux
+end
+
 local function check_badges()
   local callback = assert(callbacks['update-status'], 'missing status callback')
   local status, active_table
@@ -48,6 +67,7 @@ local function check_badges()
       config_reads = config_reads + 1
       return { resolved_palette = palette }
     end,
+    set_right_status = function() end,
     set_left_status = function(_, value)
       status_writes = status_writes + 1
       status = value
@@ -68,12 +88,13 @@ local function check_badges()
   active_table = 'wezterm_commands'
   callback(window)
   assert(status:find('CMD'), 'pending command badge missing')
-  for _, name in ipairs { 'copy_mode', 'search_mode' } do
+  for name, label in pairs { copy_mode = 'COPY', search_mode = 'FIND' } do
     active_table = name
     callback(window)
-    assert(status:find('WEZ') and not status:find('APP'), 'WezTerm UI must not show APP')
+    assert(status:find(label), 'missing overlay label ' .. label)
   end
   assert(config_reads == 1, 'mode changes must reuse the formatted palette')
+  active_table = 'wezterm'
   palette = { foreground = '#f5a97f', background = '#24273a' }
   assert(callbacks['window-config-reloaded'], 'missing cache invalidation callback')(window)
   assert(config_reads == 2, 'config/override reload must refresh the palette')
@@ -87,6 +108,7 @@ local function check_badges()
             effective_config=function()
               return {resolved_palette={foreground='#a6da95', background='#181926'}}
             end,
+            set_right_status=function() end,
             set_left_status=function(_, value) second_status=value end})
   assert(second_status:find('WEZ') and second_status:find('166:218:149', 1, true),
     'window palettes and modes must be independent')
@@ -106,6 +128,7 @@ local function check_badges()
       end
       return {resolved_palette={foreground=foreground, background='#181926'}}
     end,
+    set_right_status=function() end,
     set_left_status=function(_, value) race_status=value end,
   }
   callback(race_window)
@@ -120,6 +143,7 @@ local function check_badges()
       window_id = function() return id end,
       active_key_table = function() return nil end,
       effective_config = function() return { resolved_palette = {} } end,
+      set_right_status = function() end,
       set_left_status = function() end,
     }
   end
@@ -132,6 +156,135 @@ local function check_badges()
   assert(config_reads == 3 and status:find('1:2:3', 1, true), 'evicted badge must rebuild')
   callback(window)
   assert(config_reads == 3, 'rebuilt badge must be cached')
+  visit(-1) -- A final status event may arrive after the mux window closed.
+end
+
+local function check_layout()
+  local left, right, active
+  local window = {
+    window_id = function() return 42 end,
+    active_key_table = function() return active end,
+    effective_config = function() return { resolved_palette = {}, default_workspace = 'home' } end,
+    set_left_status = function(_, value) left = value end,
+    set_right_status = function(_, value) right = value end,
+  }
+  local update = callbacks['update-status']
+  local pane = { title = 'nvim', is_zoomed = true, current_working_dir = w.url.parse 'file:///src/api' }
+  local tab = { window_id = 42, tab_index = 0, active_pane = pane, tab_title = '' }
+  local effective = { show_tab_index_in_tab_bar = true, enable_tab_bar = true }
+  local function title()
+    return callbacks['format-window-title'](tab, pane, { tab, {} }, {}, effective)
+  end
+  local function label()
+    return callbacks['format-tab-title'](tab, mux:tabs(), {}, effective, false, 24)
+  end
+
+  workspace = 'home'
+  update(window)
+  assert(left:find('APP') and right == '' and title() == nil, 'default workspace should be quiet')
+  assert(label() == ' 1: api · nvim ', 'first direct tab label')
+  effective.enable_tab_bar = false
+  assert(title() == '[APP] [Z] [1/2] nvim', 'hidden bar must preserve zoom and position')
+  active = 'wezterm'
+  workspace = 'project'
+  update(window)
+  assert(right == ' [project] ' and title():find('[WEZ]', 1, true), 'missing workspace or mode')
+  local read_palette = window.effective_config
+  window.effective_config = function()
+    assert(title():find('[WEZ]', 1, true), 'title flickered to APP during override')
+    return read_palette()
+  end
+  callbacks['window-config-reloaded'](window)
+  window.effective_config = read_palette
+  active = 'wezterm_commands'
+  update(window)
+  assert(title():find('[CMD]', 1, true) and label():find('0: api', 1, true))
+  assert(right:find('Launcher') and right:find('Palette') and not right:find(workspace))
+  columns = 48
+  update(window)
+  assert(right:find('Palette') and not right:find('Launcher'), 'compact command hints')
+  tab_count = 4
+  update(window)
+  assert(right == '' and left:find('CMD'), 'crowded bar must keep the mode')
+  assert(w.column_width(label()) <= 9, 'tabs must fit beside the badge')
+  active, tab_count = nil, 1
+  workspace = string.rep('界', 30) .. '\27[31m'
+  update(window)
+  assert(w.column_width(right) <= 24 and right:find('…') and not right:find('\27'))
+  assert(label():find('1: api') and title():find('[APP]', 1, true), 'prefix did not clear')
+  effective.show_tab_index_in_tab_bar = false
+  assert(not label():find('1:'), 'local index preference ignored')
+  tab.tab_title = 'Build logs'
+  assert(title() == '[APP] [Z] [1/2] Build logs', 'manual title lost')
+  effective.enable_tab_bar, effective.hide_tab_bar_if_only_one_tab = true, true
+  assert(callbacks['format-window-title'](tab, pane, {tab}, {}, effective):find('[APP]', 1, true))
+  assert(title() == nil, 'native title should return with visible tabs')
+end
+
+local function check_selector()
+  local tabs, selected, selector = {}, {}, nil
+  local window = {
+    mux_window = function() return { tabs = function() return tabs end } end,
+    perform_action = function(_, action) selector = action.InputSelector end,
+  }
+  local function add(id, manual, title, cwd, expected)
+    local pane = {
+      title = title, current_working_dir = cwd,
+      get_title = function() return title end,
+      get_current_working_dir = function() return cwd end,
+    }
+    local tab = {
+      tab_id = function() return id end,
+      get_title = function() return manual end,
+      active_pane = function() return pane end,
+      activate = function() table.insert(selected, id) end,
+    }
+    local info = { tab_title = manual, tab_index = #tabs, active_pane = pane, window_id = 1 }
+    local label = callbacks['format-tab-title'](info, {}, {}, {}, false, 80)
+    assert(label == ' ' .. expected .. ' ', 'tab name: ' .. label)
+    tab.expected = (#tabs + 1) .. ': ' .. expected
+    table.insert(tabs, tab)
+  end
+  add(7, '', 'nvim', w.url.parse 'file:///home/user/my%20api/', 'my api · nvim')
+  add(22, '', 'nvim', {scheme='file', file_path='C:\\src\\web\\'}, 'web · nvim')
+  add(35, 'Manual', 'bash', {scheme='file', file_path='/ignore'}, 'Manual')
+  add(36, '', 'shell', nil, 'shell')
+  add(41, '', 'bash', w.url.parse 'file:///home/sh', 'sh · bash')
+  add(37, '', 'shell', w.url.parse 'https://example.org/private', 'shell')
+  add(38, '', 'shell', w.url.parse 'file:///', 'shell')
+  add(39, '', 'src - nvim', w.url.parse 'file:///home/src', 'src - nvim')
+  add(40, '', 'bash', {scheme='file', file_path='/src/x\27[0m'}, 'x [0m · bash')
+
+  callbacks['switch-tab-by-name'](window, {})
+  assert(selector.fuzzy and #selector.choices == #tabs)
+  for i, item in ipairs(selector.choices) do
+    assert(item.label == tabs[i].expected and item.id == tostring(tabs[i]:tab_id()))
+  end
+  local choose = assert(callbacks[selector.action.EmitEvent])
+  choose(window, {}, nil)
+  table.remove(tabs, 1)
+  choose(window, {}, '7') -- Already closed
+  choose(window, {}, '22') -- Moved from second to first
+  assert(#selected == 1 and selected[1] == 22, 'selection must follow tab ID')
+end
+
+local function check_help()
+  local palette = {}
+  for _, entry in ipairs(callbacks['augment-command-palette']()) do
+    palette[entry.brief] = entry.action
+  end
+  assert(palette['Toggle bottom tab bar'].EmitEvent == 'toggle-tab-bar')
+  local show = callbacks[palette['Show WEZ shortcuts'].EmitEvent]
+  local selector
+  show({perform_action = function(_, action) selector = action.InputSelector end}, {})
+  local labels = {}
+  for _, row in ipairs(selector.choices) do table.insert(labels, row.label) end
+  local text = table.concat(labels, '\n')
+  for _, key in ipairs { 'CTRL+SHIFT+F11', 'CTRL+SHIFT+G', 'CTRL+ALT+Space', 'Shift+Tab' } do
+    assert(text:find(key, 1, true), 'missing shortcut ' .. key)
+  end
+  assert(selector.fuzzy)
+  callbacks[selector.action.EmitEvent]({}, {}, nil, labels[1]) -- Help entries never run actions.
 end
 
 local function toggle_actions()
@@ -246,6 +399,16 @@ local function inspect_config()
   }
   if scenario == 'badges' then
     check_badges()
+  elseif scenario == 'contrast' then
+    result.colors = config.colors
+    result.opacity = config.window_background_opacity
+    result.inactive = config.inactive_pane_hsb
+  elseif scenario == 'layout' then
+    check_layout()
+  elseif scenario == 'selector' then
+    check_selector()
+  elseif scenario == 'help' then
+    check_help()
   elseif scenario == 'tab_bar' then
     check_tab_bar()
     result.enable_tab_bar = config.enable_tab_bar

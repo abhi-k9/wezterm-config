@@ -2,7 +2,7 @@
 
 [First install](../SETUP.md) · [Update](UPDATE.md) · [Troubleshoot](TROUBLESHOOTING.md)
 
-After cloning or pulling, choose [Bash, Zsh or Fish](#bash-zsh-or-fish),
+With the [source folder](../SETUP.md#2-get-the-files) in place, choose [Bash, Zsh or Fish](#bash-zsh-or-fish),
 [PowerShell](#powershell) or [Command Prompt](#command-prompt). Run just
 that section, then [verify the result](#verify-the-result).
 
@@ -169,8 +169,8 @@ fc /b "%USERPROFILE%\wezterm-config\.wezterm.lua" "%USERPROFILE%\.wezterm.lua"
 These checks use the shared shortcuts. Substitute any keys you remapped.
 
 - [ ] Open WezTerm normally from the desktop or [reload after an update](../../README.md#reload-configuration).
-  Expect no configuration warnings, **APP** on the bottom tab bar and,
-  with the default theme, Catppuccin Macchiato.
+  Expect no configuration warnings and **APP** on the bar or in the window
+  title. The default theme is Catppuccin Macchiato.
 - [ ] Press **Ctrl+Shift+F12**. The badge changes to **WEZ**. If F12 is
   a media key, hold **Fn** too.
 - [ ] Press **Ctrl+Shift+Space**, release, then press **p** within two

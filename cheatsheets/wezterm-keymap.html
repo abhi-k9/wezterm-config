@@ -142,7 +142,7 @@
   <div class="body">
     <table aria-label="WEZ direct controls">
       <tr><th scope="row"><kbd>Ctrl+Shift+F</kbd></th><td>Search the pane. On macOS, Cmd+F.</td></tr>
-      <tr><th scope="row"><kbd>Ctrl+Shift+P</kbd></th><td>Open the command palette. On macOS, Cmd+Shift+P. <a href="wezterm-workflows.html#workflow-wez">Rename a tab</a>.</td></tr>
+      <tr><th scope="row"><kbd>Ctrl+Shift+P</kbd></th><td>Open the palette. On macOS, Cmd+Shift+P. Choose <strong>Show WEZ shortcuts</strong> for searchable help. <a href="wezterm-workflows.html#workflow-wez">Rename a tab</a>.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+=</kbd></th><td>Increase font size. Use the same modifiers with minus to decrease or 0 to reset.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+R</kbd></th><td><a href="wezterm-workflows.html#workflow-update">Reload</a> and return to APP. On macOS, Cmd+R.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+L</kbd></th><td>Open the debug overlay.</td></tr>
@@ -159,14 +159,14 @@
     <table aria-label="WEZ tab shortcuts">
       <tr><th scope="row"><kbd>Ctrl+Shift+T</kbd></th><td><a href="wezterm-workflows.html#workflow-profile">Pick a profile</a>. On macOS, Cmd+T.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+N</kbd></th><td>New window in APP. On macOS, Cmd+N.</td></tr>
-      <tr><th scope="row"><kbd>Ctrl+Shift+B</kbd></th><td>Hide or show this window’s bottom tab bar and badge. WEZ stays active.</td></tr>
+      <tr><th scope="row"><kbd>Ctrl+Shift+B</kbd></th><td>Toggle the bottom tab bar. Look for [WEZ] in the window title while hidden.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Shift+Tab</kbd></th><td>Next or previous tab.</td></tr>
-      <tr><th scope="row"><kbd>Shift+Tab</kbd></th><td><a href="wezterm-workflows.html#workflow-wez">Switch tabs by name</a>. Type to filter, then press Enter. Escape cancels.</td></tr>
-      <tr><th scope="row"><kbd>Ctrl+Shift+1…8</kbd></th><td>First eight tabs, numbered 0–7. On macOS, Cmd+1…8.</td></tr>
+      <tr><th scope="row"><kbd>Shift+Tab</kbd></th><td><a href="wezterm-workflows.html#workflow-wez">Switch tabs by name</a>. Type a title or folder name and press Enter. Escape cancels.</td></tr>
+      <tr><th scope="row"><kbd>Ctrl+Shift+1…8</kbd></th><td>First eight tabs, numbered 1–8. On macOS, Cmd+1…8.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+9</kbd></th><td>Last tab. On macOS, Cmd+9.</td></tr>
       <tr><th scope="row"><kbd>Ctrl+Shift+W</kbd></th><td>Close tab. On macOS, Cmd+W.</td></tr>
     </table>
-    <p class="note">To match the number shown on the tab, use the <a href="#prefix">prefix</a> then a digit.</p>
+    <p class="note">The <a href="#prefix">prefix</a> temporarily changes the first tab’s number from 1 to 0.</p>
   </div>
 </section>
 <section class="card wide" style="--accent:var(--mauve)" aria-labelledby="prefix">
@@ -175,7 +175,7 @@
     <h2 id="prefix">WEZ · Prefix commands</h2>
   </div>
   <div class="body">
-    <p>Press <kbd>Ctrl+Shift+Space</kbd>, release it, then press a key below within <strong>two seconds</strong>. The badge shows <strong>WEZ · CMD</strong> while waiting.</p>
+    <p>Press <kbd>Ctrl+Shift+Space</kbd>, release it, then press a key below within <strong>two seconds</strong>. Look for <strong>CMD</strong> and, when space allows, hints on the right.</p>
     <table aria-label="WEZ prefix command keys">
       <tr><th scope="row"><kbd>c</kbd></th><td>Open a tab immediately in the active pane’s domain.</td></tr>
       <tr><th scope="row"><kbd>b</kbd> / <kbd>n</kbd></th><td>Previous or next tab.</td></tr>

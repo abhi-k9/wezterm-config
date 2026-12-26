@@ -2,9 +2,22 @@
 
 [Setup](../SETUP.md) · [Reload only](../../README.md#reload-configuration) · [Roll back](UNINSTALL.md)
 
-Git updates the checkout. WezTerm reads the copy in your home directory.
-**After pulling, install just `.wezterm.lua`.** Keep your installed
-`wezterm.local.lua`. For edits to that file, a reload is enough.
+WezTerm reads the copy in your home directory. **Install only the updated
+`.wezterm.lua`.** Keep your installed `wezterm.local.lua`. A reload is enough
+for edits to your private settings.
+
+Use [ZIP updates](#update-without-git) or [Git updates](#1-check-your-checkout).
+[Updating WezTerm itself](#update-the-wezterm-application) is separate.
+
+## Update without Git
+
+1. Save edits to the installed shared file separately. Move personal settings
+   into your [private profile](PROFILE.md).
+2. If you used the ZIP, move that extracted `wezterm-config` folder aside
+   under an unused name. Keep it until the new copy works. For a Git checkout,
+   use the [Git steps](#1-check-your-checkout) below.
+3. [Download and extract a new ZIP](../SETUP.md#download-without-git), then
+   go directly to [apply the update](#3-apply-the-update). Skip the Git commands.
 
 ## 1. Check your checkout
 
@@ -23,7 +36,7 @@ git -C "%USERPROFILE%\wezterm-config" status --short --branch
 ```
 
 - [ ] Expect `## main...origin/main`, possibly marked behind, with no changed
-  files. If the checkout is missing, [clone it once](../SETUP.md#2-clone-once).
+  files. If the checkout is missing, [clone it once](../SETUP.md#clone-once).
   If you see edits, local commits or a different branch, save your work and
   resolve the differences before continuing.
 - [ ] **Upgrading an older checkout?** Check for a private `wezterm.local.lua`

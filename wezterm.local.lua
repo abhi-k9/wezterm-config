@@ -8,8 +8,12 @@ return function(config, wezterm, app_shortcuts, bindings)
   -- Uncomment a setting in the installed copy to replace the shared value.
   -- Font size is in points; opacity 1.0 is opaque (no compositor required).
   -- config.font_size = 16
-  -- config.window_background_opacity = 1.0
   -- config.color_scheme = 'Catppuccin Mocha'
+
+  -- Optional high contrast. Keep the scheme's ANSI colors for applications.
+  -- config.colors = { foreground = '#ffffff', background = '#000000' }
+  -- config.window_background_opacity = 1.0
+  -- config.inactive_pane_hsb = { saturation = 1.0, brightness = 0.95 }
 
   -- Input routing ----------------------------------------------------------
   -- APP always reserves fullscreen and the mode toggle. Copy/paste extensions
