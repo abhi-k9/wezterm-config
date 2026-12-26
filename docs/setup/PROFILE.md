@@ -77,6 +77,17 @@ installed on this computer.
   If the settings have no effect, [check the filename and directory](TROUBLESHOOTING.md#find-the-active-file).
   If you see an error, [check the profile](TROUBLESHOOTING.md#the-keymap-check-failed).
 
+### Fine-tune the window
+
+Set these fields inside your private profile if the defaults need adjusting.
+
+| Preference | Setting |
+| --- | --- |
+| Choose a theme | Try `config.color_scheme = 'Catppuccin Mocha'` or choose a [built-in scheme](https://wezterm.org/colorschemes/index.html). The badge uses the active palette. |
+| Match a high-refresh display | `config.max_fps` and `config.animation_fps` both default to 60. Raising the limits can increase CPU and GPU use during motion. |
+| Keep window dimensions when zooming | Leave `config.adjust_window_size_when_changing_font_size` at `false`. Set it to `true` to ask WezTerm to preserve rows and columns instead. |
+| Hide the scrollbar | Use `config.enable_scroll_bar = false`. [Keyboard scrolling](../input/TERMINAL.md#find-earlier-output) remains available. |
+
 ## Use higher contrast
 
 For white text on an opaque black background with less dimming in inactive
